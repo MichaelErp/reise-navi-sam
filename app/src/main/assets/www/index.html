@@ -4737,7 +4737,7 @@ function vcfDecodeQP(v){
 }
 const vcfUn=v=>v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
 function parseVcf(txt){
-  const out=[]; txt=String(txt).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,''); parseVcf.cards=0;
+  const out=[]; txt=String(txt).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,''); parseVcf.cards=0; parseVcf.fields={};
   for (const card of txt.split(/BEGIN:VCARD/i).slice(1)){
     const lines=card.split('\n'); let fn='', n='', org=''; const adrs=[], labels={};
     for (const ln of lines){
@@ -4746,6 +4746,7 @@ function parseVcf(txt){
       if (/ENCODING=QUOTED-PRINTABLE/i.test(key)) val=vcfDecodeQP(val);
       const grp=(key.match(/^([^.;]+)\./)||[])[1]||''; const k0=key.replace(/^[^.;]+\./,'');
       const name=k0.split(';')[0].toUpperCase();
+      parseVcf.fields[name]=(parseVcf.fields[name]||0)+1;
       if (name==='FN') fn=vcfUn(val);
       else if (name==='N'){ const p=val.split(';').map(vcfUn); n=[p[1],p[0]].filter(Boolean).join(' '); }
       else if (name==='ORG') org=vcfUn(val.split(';')[0]);
@@ -4793,7 +4794,9 @@ function ctInfo(){
 $('#ctFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0]; e.target.value=''; if (!f) return;
   try{ const l=parseVcf(await f.text());
-    if (!l.length){ const c=parseVcf.cards; toast(c?`${c} Kontakte gelesen, aber keiner hat eine Adresse eingetragen`:`Keine Kontakte in der Datei erkannt (${f.name}, ${Math.round(f.size/1024)} KB)`,6000); return; }
+    if (!l.length){ const c=parseVcf.cards; const fl=Object.entries(parseVcf.fields).filter(([k])=>!/^(BEGIN|END|VERSION|PRODID)$/.test(k)).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k,v])=>k+' '+v).join(', ');
+    $('#ctInfo').textContent=`Gelesen: ${c} Kontakte. Enthaltene Felder: ${fl}`;
+    toast(c?`${c} Kontakte gelesen, aber keiner hat eine Adresse eingetragen`:`Keine Kontakte in der Datei erkannt (${f.name}, ${Math.round(f.size/1024)} KB)`,6000); return; }
     const old=ctList(); l.forEach(c=>{ const o=old.find(x=>x.n===c.n&&x.a===c.a&&x.ll); if (o) c.ll=o.ll; });
     LS.set('navContacts',l); LS.set('navContactsAt',Date.now()); ctInfo();
     toast(`${new Set(l.map(c=>c.n)).size} Kontakte mit Adresse übernommen`,3000);
