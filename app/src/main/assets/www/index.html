@@ -530,6 +530,23 @@ body.navmode #btnPoiNav{display:grid;position:absolute;right:max(12px,env(safe-a
 .toggle small{display:block;color:var(--ink-soft);font-size:12px}
 .toggle input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .masked{-webkit-text-security:disc;text-security:disc}
+/* Michaels Erweiterung: SAM-Anzeige (Home Assistant) */
+#samChip{position:absolute;z-index:5;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 200px);height:38px;padding:0 13px 0 10px;border-radius:19px;display:flex;align-items:center;gap:7px;font-weight:800;font-size:14px;color:var(--ink);white-space:nowrap}
+#samChip[hidden]{display:none}
+#samChip svg{width:18px;height:18px;flex:none}
+#samChip i{font-style:normal;opacity:.45;font-weight:600}
+#samChip .lo,.samgrid .lo,.samtyre .lo{color:#d92d20}
+#samChip.off{opacity:.65;font-weight:700}
+body.navmode #samChip{display:none}
+.samgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:8px}
+.samgrid>div{background:var(--rim);border-radius:14px;padding:10px 12px;min-width:0}
+.samgrid span{display:block;font-size:12px;font-weight:700;color:var(--ink-soft)}
+.samgrid b{display:block;font-size:22px;line-height:1.2}
+.samgrid small{display:block;font-size:12px;color:var(--ink-soft);overflow-wrap:anywhere}
+.samgrid .wide{grid-column:1/-1}
+.samtyre{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-top:4px;font-weight:800;font-size:17px}
+.samtyre em{font-style:normal;font-size:12px;font-weight:600;color:var(--ink-soft)}
+
 #stylePick{position:absolute;right:max(72px,calc(env(safe-area-inset-right,0px) + 72px));top:calc(env(safe-area-inset-top,0px) + 150px);z-index:15;width:min(260px,calc(100vw - 100px));max-height:62vh;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:4px;background:var(--solid)}
 #stylePick .spt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-soft);padding:4px 8px}
 #stylePick button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border-radius:12px;text-align:left}
@@ -885,6 +902,7 @@ body.navmode #radarInfo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 1
 
 <button id="fabSearch" class="flt glass" aria-label="Ziel suchen"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
 <button id="fabVeh" class="flt glass" aria-label="Fahrzeug wählen"></button>
+<button id="samChip" class="glass" hidden aria-label="SAM-Werte anzeigen"></button>
   <div id="profiles" class="glass seg pop" hidden role="radiogroup" aria-label="Fortbewegung">
     <button data-p="truck" role="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M2 16V7a2 2 0 0 1 2-2h12l3 4 3 2v5z"/><path d="M5 9h5v3H5zM16 9h2.5"/><circle cx="7" cy="17" r="2" fill="currentColor"/><circle cx="18" cy="17" r="2" fill="currentColor"/></svg><span>Wohnmobil</span></button>
     <button data-p="car" role="radio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 16v-4l2-5h14l2 5v4z"/><path d="M5 12h14"/><circle cx="7.5" cy="16.5" r="1.8" fill="currentColor"/><circle cx="16.5" cy="16.5" r="1.8" fill="currentColor"/></svg><span>PKW</span></button>
@@ -1129,11 +1147,18 @@ body.navmode #radarInfo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 1
       <button data-mv="radio"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="13" rx="3"/><path d="M7 8l10-5"/><circle cx="15.5" cy="14.5" r="3"/><path d="M6.5 12.5h4M6.5 16.5h4"/></svg><b>Radio</b><span id="mtRadio">Internetradio</span></button>
       <button data-mv="zuhause"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>Zuhause</button>
       <button data-mv="park"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 17V8h3a3 3 0 0 1 0 6h-3"/></svg><b>Geparktes Auto</b><span id="mtPark"></span></button>
+      <button data-mv="sam"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="16" height="11" rx="2"/><path d="M19 11h2v3h-2"/><path d="M11 9l-2 4h4l-2 4"/></svg><b>SAM</b><span id="mtSam">Home Assistant</span></button>
+      <button data-mv="p4n"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><path d="M10 13V7h2.4a2 2 0 0 1 0 4H10"/></svg><b>park4night</b><span>Plätze hier in der Nähe</span></button>
       <button data-mv="coord"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="2"/></svg><b>Koordinaten</b><span>Breiten- und Längengrad</span></button>
       <button data-mv="settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><b>Allgemein</b><span>Fahrzeug, Karte, Töne, Keys</span></button>
     </div>
     <div id="mv-fav" class="mview" hidden><div class="mlbl">Favoriten</div><button id="btnFavHere" class="btn2">Aktuellen Standort als Favorit speichern</button><div id="favList" class="mlist"></div>
       <div class="mlbl">Verlauf</div><div id="histList" class="mlist"></div><button id="btnHistClear" class="btn2">Ganzen Verlauf löschen</button></div>
+    <div id="mv-sam" class="mview" hidden>
+      <div id="samBody"></div>
+      <p class="fine" id="samInfo"></p>
+      <button id="btnSamSet" class="btn2">Verbindung einstellen</button>
+    </div>
     <div id="mv-zuhause" class="mview" hidden>
       <div id="homeInfo" class="coordbox"></div>
       <div class="acts2"><button id="btnHomeGo" class="btn-go">Nach Hause fahren</button><button id="btnHomeHere" class="btn2">Aktueller Standort ist Zuhause</button><button id="btnHomeMap" class="btn2">Kartenmitte ist Zuhause</button><button id="btnHomeDel" class="btn2">Zuhause löschen</button></div>
@@ -1176,6 +1201,13 @@ body.navmode #radarInfo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 1
     <label class="field">Verbrauch im PKW-Modus (l/100 km)<input id="setCarCons" type="number" step="0.5" inputmode="decimal" placeholder="z. B. 7"></label>
     <label class="field">Spritpreis, wenn keine aktuellen Preise da sind (€/l)<input id="setFuelPrice" type="number" step="0.01" inputmode="decimal" placeholder="1,70"></label>
     <label class="field">Kraftstoff im PKW-Modus<select id="setCarFuel"><option value="diesel">Diesel</option><option value="e5">Super E5</option><option value="e10">Super E10</option></select></label>
+    </div></details>
+    <details class="grp" name="set" id="haGrp"><summary>Home Assistant (SAM)</summary><div class="gb">
+    <label class="toggle"><span>SAM-Werte auf der Karte<small>Akku, Solar, Temperatur und Reifendruck als kleine Anzeige</small></span><input id="setHaChip" type="checkbox"></label>
+    <label class="field">Adresse von SAMs Home Assistant<input id="setHaUrl" type="url" autocomplete="off" spellcheck="false" placeholder="https://sam.taile45e78.ts.net"></label>
+    <label class="field">Zugangs-Token (langlebig)<input id="setHaTok" class="masked" type="text" autocomplete="off" data-lpignore="true" data-form-type="other" name="navi-ha-token" spellcheck="false" placeholder="Token aus Home Assistant einfügen"></label>
+    <div class="keystat" id="haStat"></div>
+    <p class="fine">Token anlegen: Home Assistant → unten links dein Profil → Reiter „Sicherheit“ → ganz unten „Langlebige Zugangs-Token“ → „Token erstellen“. Der Token bleibt nur auf diesem iPhone gespeichert, nicht in der Sicherung. Unterwegs muss Tailscale auf dem iPhone an sein.</p>
     </div></details>
     <details class="grp" name="set"><summary>Route</summary><div class="gb">
     <label class="toggle"><span>Schmale Straßen meiden<small>Nebenstraßen und Single-Track-Roads stark abwerten</small></span><input id="setNarrow" type="checkbox"></label>
@@ -1327,7 +1359,8 @@ const STANDALONE = (window.matchMedia && matchMedia('(display-mode: standalone)'
 const LOC_HELP = IOS
   ? 'Standort freigeben: iPhone-Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites → „Beim Verwenden der App“. Dann die Seite neu laden.'
   : 'Links neben der Adresse auf das Symbol tippen → Berechtigungen → Standort → Zulassen.';
-const DEF = { name:'Mein Wohnmobil', height:3.10, width:2.30, length:8.0, weight:3.5, axle:2.0, margin:0.15,
+// Michaels Version: SAM (VanTourer 630 L, Fiat Ducato 4,25 t) ist voreingestellt
+const DEF = { name:'SAM', height:2.58, width:2.05, length:6.36, weight:4.25, axle:2.5, margin:0.15, vehSetDone:true,
   narrow:true, camsDE:true, appFloat:true, ferry:false, toll:false, miles:false, voice:true, dark:false, profile:'truck' };
 const S = Object.assign({}, DEF, LS.get('navSettings', {}));
 delete S.vHost;   // Version 1.1.6 hatte ein Eingabefeld dafür
@@ -1355,7 +1388,7 @@ if (!Array.isArray(S.vehicles) || !S.vehicles.length){
 const activeVeh = () => S.vehicles.find(v=>v.id===S.veh) || S.vehicles[0];
 function syncVeh(){ const v=activeVeh(); S.veh=v.id; VKEYS.forEach(k=>S[k]=v[k]); }
 syncVeh();
-['tones','weather','parkAuto','radioBtn'].forEach(k=>{ if (S[k]==null) S[k]=true; });
+['tones','weather','parkAuto','radioBtn','haChip'].forEach(k=>{ if (S[k]==null) S[k]=true; });
 if (!S.lineW) S.lineW='n'; if (!S.arrowDir) S.arrowDir='n'; if (!S.arrowMan) S.arrowMan='n'; if (!S.lineC) S.lineC='blue'; if (!S.arrowS) S.arrowS='n'; if (!S.arrowC) S.arrowC='blue';
 // eingebaute Schlüssel nie im Speicher des Handys oder in Sicherungen ablegen
 const plainS = () => { const o=Object.assign({},S); Object.keys(BUILTIN).forEach(k=>delete o[k]); return o; };
@@ -2894,6 +2927,7 @@ const POI = {
   camp:  {label:'Stellplatz', color:'#11643a', f:'["tourism"="caravan_site"]', r:4000, test:t=>t.tourism==='caravan_site', ov:20000},
   cheap: {label:'Stellplatz bis 15 €', color:'#4cc46a', f:'["tourism"="caravan_site"][~"^(fee|charge|charge:motorhome)$"~"."]', r:5000, test:t=>t.tourism==='caravan_site', ov:25000, filter:t=>{ const v=priceEUR(t); return v!=null && v<=15; }},
   campsite:{label:'Campingplatz', color:'#1f3f8f', f:'["tourism"="camp_site"]', r:4000, test:t=>t.tourism==='camp_site', ov:15000},
+  hotel: {label:'Hotel', color:'#8a3ffc', f:'["tourism"~"^(hotel|motel|guest_house)$"]', r:3000, test:t=>/^(hotel|motel|guest_house)$/.test(t.tourism||''), ov:8000},
   womopark:{label:'WoMo-Parkplatz', color:'#2f6fd6', f:'["amenity"="parking"]["motorhome"~"^(yes|designated)$"]', r:3000, test:t=>t.amenity==='parking', ov:15000},
   dump:  {label:'Entsorgung', color:'#6b4f2a', f:'["amenity"="sanitary_dump_station"]',        r:4000, test:t=>t.amenity==='sanitary_dump_station', ov:20000},
   water: {label:'Wasser',     color:'#1d74c9', f:'["amenity"="water_point"]',                  r:3000, test:t=>t.amenity==='water_point', ov:10000},
@@ -2916,6 +2950,7 @@ const CAT_SVG={
   camp:womoSvg('#11643a'),
   cheap:womoSvg('#4cc46a'),
   campsite:womoSvg('#1f3f8f',true),
+  hotel:'<path d="M2.5 19.5V5.5" stroke="#8a3ffc" stroke-width="2.2" stroke-linecap="round"/><path d="M2.5 15.5h19v4" fill="none" stroke="#8a3ffc" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="11" r="2.4" fill="#8a3ffc"/><path d="M10.5 13.5V9.8a1.8 1.8 0 0 1 1.8-1.8h6.4a2.8 2.8 0 0 1 2.8 2.8v2.7z" fill="#8a3ffc"/>',
   womopark:'<rect x="2.3" y="2.3" width="19.4" height="19.4" rx="4.5" fill="#2f6fd6"/><path d="M9 17.6V6.6h4.2a3.4 3.4 0 0 1 0 6.8H9" fill="none" stroke="#fff" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>',
   dump:'<rect x="4" y="2.5" width="6.4" height="8" rx="1.2" fill="#6b4f2a"/><path d="M2.6 11.4h17.8c0 3.6-3 6.2-6.6 6.4l.9 3.9H7.1l.9-4.3a6.6 6.6 0 0 1-5.4-6z" fill="#6b4f2a"/><path d="M5 13.4h12.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".8"/>',
   water:'<path d="M12 2.2S4.8 10.4 4.8 15a7.2 7.2 0 0 0 14.4 0C19.2 10.4 12 2.2 12 2.2z" fill="#1d74c9"/><path d="M8.4 15.2a3.6 3.6 0 0 0 3.6 3.6" stroke="#fff" stroke-width="1.7" fill="none" stroke-linecap="round"/>',
@@ -2943,6 +2978,7 @@ const CAT_WORDS = {
   camp:['stellplatz','wohnmobilstellplatz','übernachten','womo'],
   cheap:['günstig','kostenlos','gratis','billig','free','stellplatz günstig'],
   campsite:['camping','campingplatz','campsite','zelten'],
+  hotel:['hotel','motel','pension','gasthaus','übernachtung','zimmer'],
   womopark:['parkplatz','parken','wohnmobil parken','womo parkplatz'],
   dump:['entsorgung','entsorgen','chemietoilette','kassette','grauwasser','dump'],
   water:['wasser','frischwasser','trinkwasser','water'],
@@ -3060,7 +3096,7 @@ function catQuery(k, ctx){
 // Schnelle Suche über Photon (komoot); Overpass liefert danach Details und fehlende Orte nach
 const PH_TAGS={fuel:['amenity:fuel'],camp:['tourism:caravan_site'],campsite:['tourism:camp_site'],dump:['amenity:sanitary_dump_station'],water:['amenity:water_point','amenity:drinking_water'],
   shop:['shop:supermarket'],park:['highway:rest_area','highway:services'],food:['amenity:restaurant','amenity:cafe','amenity:fast_food','amenity:pub'],
-  wc:['amenity:toilets'],sight:['tourism:attraction','tourism:viewpoint','tourism:museum']};
+  wc:['amenity:toilets'],hotel:['tourism:hotel','tourism:motel','tourism:guest_house'],sight:['tourism:attraction','tourism:viewpoint','tourism:museum']};
 async function runLimited(jobs, n){
   const out=new Array(jobs.length); let i=0;
   const w=async()=>{ while(i<jobs.length){ const k=i++; try{ out[k]=await jobs[k](); }catch(e){ out[k]=null; } } };
@@ -3385,7 +3421,7 @@ function webOf(p){
   if (w){ w=w.split(';')[0].trim(); if (!/^https?:/i.test(w)) w='https://'+w; }
   return w;
 }
-function webLink(p){
+function webLink0(p){
   if (p.wiki) return '';
   const w=webOf(p);
   if (w){ let host=w; try{ host=new URL(w).hostname.replace(/^www\./,''); }catch(e){} return `<a class="wlink" href="${esc(w)}" target="_blank" rel="noopener">${WEBSVG}${esc(host)}</a>`; }
@@ -3393,6 +3429,10 @@ function webLink(p){
   const city=(p.t&&p.t['addr:city'])||'';
   return `<a class="wlink soft" href="https://www.google.com/search?q=${encodeURIComponent([p.name,city].filter(Boolean).join(' '))}" target="_blank" rel="noopener">${WEBSVG}Im Web suchen</a>`;
 }
+// Hotels: zusätzlich „Freie Zimmer“ bei Booking.com (heute → morgen)
+const isHotel=p=>/^(hotel|motel|guest_house)$/.test((p.t&&p.t.tourism)||'');
+function webLink(p){ return webLink0(p)+(isHotel(p)?` <a class="wlink" href="${esc(bookingUrl(p))}" target="_blank" rel="noopener">${BEDSVG}Freie Zimmer</a>`:''); }
+const BEDSVG='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 19V6M3 15h18v4M21 15v-3a3 3 0 0 0-3-3h-7v6"/><circle cx="7" cy="11" r="2"/></svg>';
 const WEBSVG='<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>';
 // Websites für alle Treffer der Schnellsuche gesammelt nachladen (eine Anfrage)
 let webTimer=null;
@@ -3500,7 +3540,7 @@ $('#poiList').addEventListener('click',e=>{
     selectPoi(p, false);
     if (p.wiki) toggleWiki(it,p); else toggleInfo(it,p); }
 });
-const TYPE_DE={caravan_site:'Wohnmobilstellplatz',camp_site:'Campingplatz',sanitary_dump_station:'Entsorgungsstation',water_point:'Wasserstelle',fuel:'Tankstelle',supermarket:'Supermarkt',rest_area:'Rastplatz',services:'Raststätte',restaurant:'Restaurant',cafe:'Café',pub:'Pub',fast_food:'Imbiss',toilets:'Toiletten',attraction:'Sehenswürdigkeit',viewpoint:'Aussichtspunkt',museum:'Museum'};
+const TYPE_DE={hotel:'Hotel',motel:'Motel',guest_house:'Pension',caravan_site:'Wohnmobilstellplatz',camp_site:'Campingplatz',sanitary_dump_station:'Entsorgungsstation',water_point:'Wasserstelle',fuel:'Tankstelle',supermarket:'Supermarkt',rest_area:'Rastplatz',services:'Raststätte',restaurant:'Restaurant',cafe:'Café',pub:'Pub',fast_food:'Imbiss',toilets:'Toiletten',attraction:'Sehenswürdigkeit',viewpoint:'Aussichtspunkt',museum:'Museum'};
 function infoRows(p){
   const t=p.t||{}, rows=[];
   const typ=TYPE_DE[t.tourism]||TYPE_DE[t.amenity]||TYPE_DE[t.shop]||TYPE_DE[t.highway]; if (typ) rows.push(['Art',typ]);
@@ -4531,7 +4571,7 @@ window.addEventListener('online',()=>{ if (nav.on && !$('#navInfo').hidden){ nav
 
 // ---------- Einstellungen ----------
 const F={setCons:'cons',setName:'name',setHeight:'height',setWidth:'width',setLength:'length',setWeight:'weight',setAxle:'axle',setVmax:'vmax',setFuel:'fuel'};
-const T={setRadioBtn:'radioBtn',setAppFloat:'appFloat',setTones:'tones',setNorthUp:'northUp',setWeather:'weather',setCamsDE:'camsDE',setNarrow:'narrow',setFerry:'ferry',setToll:'toll',setMiles:'miles',setVoice:'voice',setDark:'dark',setAutoDark:'autoDark',setEarlyAnn:'earlyAnn',setHeavyLim:'heavyLim'};
+const T={setHaChip:'haChip',setRadioBtn:'radioBtn',setAppFloat:'appFloat',setTones:'tones',setNorthUp:'northUp',setWeather:'weather',setCamsDE:'camsDE',setNarrow:'narrow',setFerry:'ferry',setToll:'toll',setMiles:'miles',setVoice:'voice',setDark:'dark',setAutoDark:'autoDark',setEarlyAnn:'earlyAnn',setHeavyLim:'heavyLim'};
 let editVeh=null, editList=null;
 function formToVeh(){
   const v=editList.find(x=>x.id===editVeh); if(!v) return;
@@ -4633,7 +4673,7 @@ async function openSettings(){
   $('#setCarCons').value=S.carCons||''; $('#setFuelPrice').value=S.fuelPrice||'';
   $('#setBreak').value=String(S.breakMin==null?120:S.breakMin); $('#setEve').value=String(S.eveH==null?17:S.eveH);
   renderToneRows();
-  renderLookOpts(); $('#setSfsPkg').value=S.sfsPkg||''; $('#settings').hidden=false;
+  renderLookOpts(); $('#setSfsPkg').value=S.sfsPkg||''; haToForm(); $('#settings').hidden=false;
   const info=$('#storeInfo');
   { let v=''; try{ v=window.AndroidBridge&&AndroidBridge.version?AndroidBridge.version():''; }catch(e){} $('#appVer').textContent = v ? APPNAME+' Version '+v : ''; }
   try{ const e=await navigator.storage.estimate(); info.textContent=`Belegt: ${Math.round((e.usage||0)/1048576)} MB für Karten und App.`; }catch(e){ info.textContent=''; }
@@ -4661,26 +4701,153 @@ $('#btnSettingsDone').addEventListener('click',()=>{
   { let v=$('#setSfsPkg').value.trim(); const m=v.match(/id=([\w.]+)/); if (m) v=m[1]; S.sfsPkg=/^[\w.]+$/.test(v)?v:''; }
   for (const id in T) S[T[id]]=$('#'+id).checked;
   { const x=parseFloat(String($('#setCarCons').value).replace(',','.')); S.carCons = x>0?x:0; const y=parseFloat(String($('#setFuelPrice').value).replace(',','.')); S.fuelPrice = y>0?y:0; fuelPriceCache=null; }
-  S.breakMin=+$('#setBreak').value; S.eveH=+$('#setEve').value;
+  S.breakMin=+$('#setBreak').value; S.eveH=+$('#setEve').value; haFromForm();
   save(); setMuteIcon(); updTruckLabel(); drawCams(); applyMapMode(); updCompass(); refreshWeather(true); radioLayout(); $('#settings').hidden=true;
   if (dest && !nav.on) planRoute(); toast('Gespeichert');
 });
 
 
 // =====================================================================
+// ---------- Michaels Erweiterungen: Hotels bei Booking, park4night, SAM (Home Assistant) ----------
+function isoDay(d){ return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+// Booking.com mit Hotelname, Ort und Datum (heute → morgen; nach Mitternacht bis 4 Uhr zählt noch die laufende Nacht)
+function bookingUrl(p){
+  const now=new Date(), d1=new Date(now); if (now.getHours()<4) d1.setDate(d1.getDate()-1);
+  const d2=new Date(d1); d2.setDate(d2.getDate()+1);
+  const t=p.t||{}, ll=p.ll||[0,0];
+  const q=[p.name||t.name||'', t['addr:city']||''].filter(Boolean).join(' ') || 'Hotel';
+  return `https://www.booking.com/searchresults.de.html?ss=${encodeURIComponent(q)}&latitude=${(+ll[1]).toFixed(5)}&longitude=${(+ll[0]).toFixed(5)}`
+    +`&checkin=${isoDay(d1)}&checkout=${isoDay(d2)}&group_adults=2&no_rooms=1&group_children=0`;
+}
+// park4night: Plätze rund um die Kartenmitte (folgt die Karte dem Standort, ist das die eigene Position)
+function openP4nHere(){
+  const m=map.getCenter();
+  openExt(APPS.p4n.web(m.lat.toFixed(5), m.lng.toFixed(5)));
+}
+
+// ---------- SAM: Werte aus Home Assistant per WebSocket (Token bleibt nur auf diesem Gerät) ----------
+const HA_DEF_URL='https://sam.taile45e78.ts.net';
+const HA_E={
+  soc:'sensor.akkus_ladezustand_o', amp:'sensor.smartshunt_hq2317tz6d3_current', volt:'sensor.smartshunt_hq2317tz6d3_voltage',
+  solar:'sensor.smartsolar_hq25447gd4c_solar_power', yld:'sensor.smartsolar_hq25447gd4c_yield_today',
+  tin:'sensor.sam_sam_neigung_innentemperatur', hum:'sensor.sam_sam_neigung_luftfeuchte_innen', tout:'sensor.wetter_aussentemperatur',
+  brenner:'sensor.sam_truma_brenner', ww:'sensor.warmwasser_betriebsart',
+  vl:'sensor.reifen_vl_druck', vr:'sensor.reifen_vr_druck', hl:'sensor.reifen_hl_druck', hr:'sensor.reifen_hr_druck',
+  laengs:'sensor.sam_sam_neigung_neigung_langs', quer:'sensor.sam_sam_neigung_neigung_quer', net:'sensor.sam_internetquelle'
+};
+const TYRE_SOLL={vl:3.2, vr:3.2, hl:3.7, hr:3.7};   // bar, vorne / hinten
+const HA={ws:null, st:{}, state:'aus', err:'', id:1, retry:0, timer:null, t:0};
+function haCfg(){ const c=LS.get('navHa',{})||{}; return {url:String(c.url||HA_DEF_URL).trim().replace(/\/+$/,''), tok:String(c.tok||'')}; }
+function haWanted(){ return !!haCfg().tok && (S.haChip || !$('#menu').hidden); }
+function haStop(){ clearTimeout(HA.timer); HA.timer=null; if (HA.ws){ const w=HA.ws; HA.ws=null; try{ w.onclose=null; w.close(); }catch(e){} } }
+function haConnect(){
+  haStop(); const c=haCfg();
+  if (!c.tok){ HA.state='aus'; haRender(); return; }
+  let u; try{ u=new URL(c.url); }catch(e){ HA.state='fehler'; HA.err='Adresse ungültig'; haRender(); return; }
+  if (u.protocol!=='https:'){ HA.state='fehler'; HA.err='Adresse muss mit https:// beginnen'; haRender(); return; }
+  HA.state='verbinde'; haRender();
+  let ws; try{ ws=new WebSocket('wss://'+u.host+'/api/websocket'); }catch(e){ HA.state='fehler'; HA.err='Verbindung nicht möglich'; haRender(); haLater(); return; }
+  HA.ws=ws; let authBad=false;
+  ws.onmessage=ev=>{
+    let m; try{ m=JSON.parse(ev.data); }catch(e){ return; }
+    if (m.type==='auth_required') ws.send(JSON.stringify({type:'auth', access_token:c.tok}));
+    else if (m.type==='auth_invalid'){ authBad=true; HA.state='fehler'; HA.err='Token ungültig – bitte neu eintragen'; haRender(); try{ ws.close(); }catch(e){} }
+    else if (m.type==='auth_ok'){ HA.retry=0; HA.state='verbunden'; HA.err=''; ws.send(JSON.stringify({id:HA.id++, type:'subscribe_entities', entity_ids:Object.values(HA_E)})); haRender(); }
+    else if (m.type==='event' && m.event){
+      const e=m.event;
+      if (e.a) for (const k in e.a) HA.st[k]={s:e.a[k].s, u:(e.a[k].a||{}).unit_of_measurement||''};
+      if (e.c) for (const k in e.c){ const p=e.c[k]['+']; if (p && p.s!==undefined) HA.st[k]=Object.assign({},HA.st[k]||{}, {s:p.s}, p.a&&p.a.unit_of_measurement?{u:p.a.unit_of_measurement}:{}); }
+      if (e.r) e.r.forEach(k=>delete HA.st[k]);
+      HA.t=Date.now(); haRender();
+    }
+    else if (m.type==='result' && m.success===false){ HA.err=(m.error&&m.error.message)||'Fehler von Home Assistant'; haRender(); }
+  };
+  ws.onclose=()=>{ if (HA.ws!==ws) return; HA.ws=null; if (authBad) return;
+    HA.state = HA.t ? 'getrennt' : 'fehler';
+    if (!HA.t) HA.err='Home Assistant nicht erreichbar – ist Tailscale an und SAM online?';
+    haRender(); haLater(); };
+}
+function haLater(){ clearTimeout(HA.timer); if (!haWanted() || document.hidden) return; HA.retry=Math.min(HA.retry+1,6); HA.timer=setTimeout(()=>{ if (haWanted()) haConnect(); }, [0,5,10,20,30,60,60][HA.retry]*1000); }
+function haEnsure(){ if (haWanted() && !HA.ws && !document.hidden) haConnect(); }
+document.addEventListener('visibilitychange',()=>{ if (document.hidden){ haStop(); if (HA.state==='verbunden') HA.state='getrennt'; } else { HA.retry=0; haEnsure(); } });
+
+const haNum=k=>{ const v=HA.st[HA_E[k]]; if (!v) return null; const n=parseFloat(v.s); return isFinite(n)?n:null; };
+const haTxt=k=>{ const v=HA.st[HA_E[k]]; return v && !/^(unknown|unavailable)$/.test(v.s) ? String(v.s) : ''; };
+const nfD=(n,d)=>n==null?'–':n.toLocaleString('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const BAT_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="17" height="10" rx="2"/><path d="M21.5 10.5v3"/><path d="M11.5 8.8l-2 3.4h3.2l-2 3.2"/></svg>';
+function haAgo(){ if (!HA.t) return ''; const s=Math.round((Date.now()-HA.t)/1000); return s<60?'gerade eben':s<3600?'vor '+Math.round(s/60)+' min':'vor '+Math.round(s/3600)+' h'; }
+function haStatusText(){
+  const c=haCfg();
+  if (!c.tok) return 'Noch nicht verbunden: Token in den Einstellungen eintragen.';
+  if (HA.state==='verbunden') return 'Live verbunden mit '+c.url.replace(/^https:\/\//,'')+' · Stand '+haAgo();
+  if (HA.state==='verbinde') return 'Verbinde mit Home Assistant …';
+  if (HA.state==='getrennt') return 'Verbindung unterbrochen, versuche erneut … (letzter Stand '+haAgo()+')';
+  return HA.err||'Nicht verbunden';
+}
+function haRender(){
+  // kleine Anzeige auf der Karte
+  const chip=$('#samChip'), c=haCfg();
+  if (chip){
+    chip.hidden = !S.haChip || !c.tok;
+    const soc=haNum('soc'), tin=haNum('tin'), sol=haNum('solar');
+    chip.classList.toggle('off', HA.state!=='verbunden');
+    chip.innerHTML = soc==null && tin==null
+      ? BAT_SVG+'<span>SAM '+(HA.state==='verbinde'?'…':'offline')+'</span>'
+      : BAT_SVG+`<span class="${soc!=null&&soc<20?'lo':''}">${nfD(soc,0)} %</span>`
+        +(sol>0?`<i>·</i><span>☀ ${nfD(sol,0)} W</span>`:'')
+        +(tin!=null?`<i>·</i><span class="${tin<3?'lo':''}">${nfD(tin,1)}°</span>`:'');
+  }
+  const mt=$('#mtSam'); if (mt){ const soc=haNum('soc'); mt.textContent = soc!=null ? 'Akku '+nfD(soc,0)+' %' : (c.tok?'Home Assistant':'nicht verbunden'); }
+  const hs=$('#haStat'); if (hs && !$('#settings').hidden) hs.innerHTML=esc(haStatusText())+(c.tok?' <button type="button" class="btn2" data-hadel style="height:30px;padding:0 10px;margin-left:6px">Token entfernen</button>':'');
+  if (!$('#mv-sam').hidden) renderSam();
+}
+function renderSam(){
+  const c=haCfg(); haEnsure();
+  $('#samInfo').textContent=haStatusText();
+  if (!c.tok){ $('#samBody').innerHTML='<p class="fine">Hier siehst du live Akku, Solar, Temperaturen und Reifendruck von SAM. Dafür einmal die Verbindung einstellen.</p>'; return; }
+  const amp=haNum('amp'), volt=haNum('volt'), w=amp!=null&&volt!=null?amp*volt:null;
+  const tyre=k=>{ const v=haNum(k), lo=v!=null && v<TYRE_SOLL[k]-0.3; return `<div class="${lo?'lo':''}">${k.toUpperCase()} ${nfD(v,2)} <em>bar · soll ${nfD(TYRE_SOLL[k],1)}</em></div>`; };
+  const soc=haNum('soc'), tin=haNum('tin');
+  $('#samBody').innerHTML=`<div class="samgrid">
+    <div><span>Akku</span><b class="${soc!=null&&soc<20?'lo':''}">${nfD(soc,0)} %</b><small>${amp==null?'':(amp>=0?'lädt ':'entlädt ')+nfD(Math.abs(w),0)+' W · '+nfD(volt,2)+' V'}</small></div>
+    <div><span>Solar</span><b>${nfD(haNum('solar'),0)} W</b><small>heute ${nfD(haNum('yld'),2)} kWh</small></div>
+    <div><span>Innen</span><b class="${tin!=null&&tin<3?'lo':''}">${nfD(tin,1)} °C</b><small>${haNum('hum')!=null?nfD(haNum('hum'),0)+' % Luftfeuchte':''}</small></div>
+    <div><span>Außen</span><b>${nfD(haNum('tout'),1)} °C</b><small>Heizung: ${esc(haTxt('brenner')||'–')} · Warmwasser: ${esc(haTxt('ww')==='off'?'aus':haTxt('ww')||'–')}</small></div>
+    <div class="wide"><span>Reifendruck</span><div class="samtyre">${tyre('vl')}${tyre('vr')}${tyre('hl')}${tyre('hr')}</div></div>
+    <div><span>Neigung</span><b>${nfD(haNum('laengs'),1)}° / ${nfD(haNum('quer'),1)}°</b><small>längs / quer</small></div>
+    <div><span>Internet im Van</span><b style="font-size:16px">${esc(haTxt('net')||'–')}</b></div>
+  </div>`;
+}
+function haToForm(){ const c=haCfg(); $('#setHaUrl').value=c.url; $('#setHaTok').value=''; $('#setHaTok').placeholder=c.tok?'Token gespeichert ✓ (zum Ändern neuen einfügen)':'Token aus Home Assistant einfügen'; haRender(); }
+function haFromForm(){
+  const c=LS.get('navHa',{})||{}; let url=$('#setHaUrl').value.trim().replace(/\/+$/,''); if (url && !/^https?:\/\//i.test(url)) url='https://'+url;
+  const tok=$('#setHaTok').value.replace(/\s+/g,'');
+  const changed = (url||HA_DEF_URL)!==(c.url||HA_DEF_URL) || (tok && tok!==c.tok);
+  if (url) c.url=url; if (tok) c.tok=tok; LS.set('navHa',c);
+  if (changed){ HA.st={}; HA.t=0; HA.retry=0; }
+  if (haWanted() && (changed || !HA.ws)) haConnect(); else if (!haWanted()) haStop();
+  haRender();
+}
+$('#haStat').addEventListener('click',e=>{ if (!e.target.closest('[data-hadel]')) return; const c=LS.get('navHa',{})||{}; delete c.tok; LS.set('navHa',c); haStop(); HA.st={}; HA.t=0; HA.state='aus'; haToForm(); toast('Token entfernt'); });
+$('#samChip').addEventListener('click',()=>openMenu('sam'));
+$('#btnSamSet').addEventListener('click',()=>{ closeMenu(); openSettings().then(()=>{ const g=$('#haGrp'); g.open=true; setTimeout(()=>g.scrollIntoView({block:'start',behavior:'smooth'}),50); }); });
+haRender(); haEnsure();
+
+// =====================================================================
 // ---------- Menü: Favoriten, Verlauf, Parken, Adresse, Koordinaten ----------
-const MV_T={zuhause:'Zuhause',home:'Einstellungen',fav:'Favoriten & Verlauf',park:'Geparktes Fahrzeug',addr:'Adresse eingeben',coord:'Koordinaten'};
+const MV_T={sam:'SAM · Home Assistant',zuhause:'Zuhause',home:'Einstellungen',fav:'Favoriten & Verlauf',park:'Geparktes Fahrzeug',addr:'Adresse eingeben',coord:'Koordinaten'};
 function openMenu(v){ $('#menu').hidden=false; showMv(v||'home'); }
 function closeMenu(){ $('#menu').hidden=true; }
 function showMv(v){
   if (v==='settings'){ closeMenu(); openSettings(); return; }
   if (v==='radio'){ closeMenu(); if (S.radioOn) radioQuick(); else radioShow(true); return; }
   if (v==='hist') v='fav';
+  if (v==='p4n'){ closeMenu(); openP4nHere(); return; }
   if (v==='addr'||v==='mine'){ closeMenu(); openAddrPanel(v); return; }
   document.querySelectorAll('#menu [id^="mv-"]').forEach(el=>el.hidden = el.id!=='mv-'+v);
   $('#mTitle').textContent=MV_T[v]; $('#mBack').hidden = v==='home';
   if (v==='hist') v='fav';
-  ({home:renderMenuHome, zuhause:renderHome, fav:()=>{renderFavs(); renderHist();}, park:renderPark, coord:renderCoordHere}[v]||(()=>{}))();
+  ({home:renderMenuHome, sam:renderSam, zuhause:renderHome, fav:()=>{renderFavs(); renderHist();}, park:renderPark, coord:renderCoordHere}[v]||(()=>{}))();
 }
 $('#mv-home').addEventListener('click',e=>{ const b=e.target.closest('[data-mv]'); if (b) showMv(b.dataset.mv); });
 $('#mBack').addEventListener('click',()=>showMv('home'));
