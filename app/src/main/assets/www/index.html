@@ -4737,7 +4737,7 @@ function vcfDecodeQP(v){
 }
 const vcfUn=v=>v.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
 function parseVcf(txt){
-  const out=[]; txt=String(txt).replace(/\r\n/g,'\n').replace(/\n[ \t]/g,'');
+  const out=[]; txt=String(txt).replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,''); parseVcf.cards=0;
   for (const card of txt.split(/BEGIN:VCARD/i).slice(1)){
     const lines=card.split('\n'); let fn='', n='', org=''; const adrs=[], labels={};
     for (const ln of lines){
@@ -4758,6 +4758,7 @@ function parseVcf(txt){
         if (a) adrs.push({a, grp, t});
       }
     }
+    parseVcf.cards++;
     const nm=fn||n||org; if (!nm) continue;
     const DE={HOME:'Privat',WORK:'Arbeit',Home:'Privat',Work:'Arbeit',Other:'Andere'};
     adrs.forEach(x=>{ let k=labels[x.grp]||(/WORK/.test(x.t)?'Arbeit':/HOME/.test(x.t)?'Privat':''); k=DE[k]||k; out.push({n:nm, k:adrs.length>1?k:'', a:x.a}); });
@@ -4792,7 +4793,7 @@ function ctInfo(){
 $('#ctFile').addEventListener('change',async e=>{
   const f=e.target.files&&e.target.files[0]; e.target.value=''; if (!f) return;
   try{ const l=parseVcf(await f.text());
-    if (!l.length){ toast('In der Datei wurden keine Kontakte mit Adresse gefunden',4000); return; }
+    if (!l.length){ const c=parseVcf.cards; toast(c?`${c} Kontakte gelesen, aber keiner hat eine Adresse eingetragen`:`Keine Kontakte in der Datei erkannt (${f.name}, ${Math.round(f.size/1024)} KB)`,6000); return; }
     const old=ctList(); l.forEach(c=>{ const o=old.find(x=>x.n===c.n&&x.a===c.a&&x.ll); if (o) c.ll=o.ll; });
     LS.set('navContacts',l); LS.set('navContactsAt',Date.now()); ctInfo();
     toast(`${new Set(l.map(c=>c.n)).size} Kontakte mit Adresse übernommen`,3000);
