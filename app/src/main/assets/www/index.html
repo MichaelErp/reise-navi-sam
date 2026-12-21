@@ -1360,7 +1360,7 @@ const LOC_HELP = IOS
   ? 'Standort freigeben: iPhone-Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites → „Beim Verwenden der App“. Dann die Seite neu laden.'
   : 'Links neben der Adresse auf das Symbol tippen → Berechtigungen → Standort → Zulassen.';
 // Michaels Version: SAM (VanTourer 630 L, Fiat Ducato 4,25 t) ist voreingestellt
-const DEF = { name:'SAM', height:2.58, width:2.05, length:6.36, weight:4.25, axle:2.5, margin:0.15, vehSetDone:true, mapMode:'esat',
+const DEF = { name:'SAM', height:2.58, width:2.05, length:6.36, weight:4.25, axle:2.5, margin:0.15, vehSetDone:true, mapMode:'hybrid',
   narrow:true, camsDE:true, appFloat:true, ferry:false, toll:false, miles:false, voice:true, dark:false, profile:'truck' };
 const S = Object.assign({}, DEF, LS.get('navSettings', {}));
 delete S.vHost;   // Version 1.1.6 hatte ein Eingabefeld dafür
@@ -1493,7 +1493,8 @@ map.on('styledata', ()=>{ try{ if (map.isStyleLoaded() && !map.getSource('route'
 
 // ---------- Kartenstile: OpenFreeMap, MapTiler, Mapy.com ----------
 function modeOk(id){ const st=MAPSTYLES.find(x=>x.id===id); return st && (!st.need || S[st.need]); }
-function curMode(){ const m=S.mapMode||'map'; return modeOk(m) ? m : 'map'; }
+// ohne MapTiler-Key: statt MapTiler Hybrid das freie Satellitenbild mit Straßen
+function curMode(){ const m=S.mapMode||'map'; return modeOk(m) ? m : (m==='hybrid'||m==='sat') && modeOk('esat') ? 'esat' : 'map'; }
 function styleUrl(){
   if (S.autoDark && isNight()) return STYLES.dark;
   const m=curMode(), k=encodeURIComponent(S.mtKey||'');
