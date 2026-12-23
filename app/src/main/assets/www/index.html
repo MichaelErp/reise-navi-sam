@@ -3192,7 +3192,7 @@ async function loadOverview(ctx, my){
     if (document.querySelector('#poiList .wdesc') && st.done<OV_PRIO.length){ const l=$('#ovStat'); if (l) l.textContent=ovStatus(st); return; }
     renderOverview(ov, ctx, st); };
   tkState.err=null;
-  if (S.tkKey && catOn('fuel')) tankerkoenig(ctx.onRoute, ctx.here, ctx.ahead).then(tk=>{ if (tk && tk.length){ tk.forEach(p=>p.cat='fuel'); ov.fuelTk=tk; render(); } }).catch(e=>{ tkState.err=e.message||'Fehler'; render(); });
+  if (fuelAvail() && catOn('fuel')) fuelPrices(ctx.onRoute, ctx.here, ctx.ahead).then(tk=>{ if (tk && tk.length){ tk.forEach(p=>p.cat='fuel'); ov.fuelTk=tk; render(); } }).catch(e=>{ tkState.err=e.message||'Fehler'; render(); });
   const queue=OV_PRIO.slice();
   const worker=async()=>{ while(queue.length){ const k=queue.shift(); if (my!==poiReq) return;
     try{ ov[k]=await fetchCat(k,ctx,list=>{ ov[k]=list; render(); }); }catch(e){ st.failed++; st.err=e.message; ov[k]=[]; }
@@ -3242,8 +3242,8 @@ async function loadPois(){
     }
     list.innerHTML='<div class="wsum">Suche …</div>';
     // Spritpreise (Deutschland) sind schneller als Overpass
-    if (poiCat==='fuel' && S.tkKey){
-      try{ const tk=await tankerkoenig(onRoute, ctx.here, ctx.ahead); if (my!==poiReq) return;
+    if (poiCat==='fuel' && fuelAvail()){
+      try{ const tk=await fuelPrices(onRoute, ctx.here, ctx.ahead); if (my!==poiReq) return;
         if (tk && tk.length){ tk.forEach(p=>p.cat='fuel'); pois=tk; drawPois(); renderPois(onRoute); fuelMeta(meta); return; } }
       catch(e){ if (my!==poiReq) return; tkState.err=e.message; toast('Spritpreise nicht abrufbar: '+e.message, 4500); }
     }
@@ -3255,7 +3255,7 @@ async function loadPois(){
 function fuelMeta(meta){
   const m=$('#poiMeta'); m.textContent=meta;
   if (poiCat!=='fuel') return;
-  if (pois[0] && pois[0].tk) m.textContent += ' · Preise: Tankerkönig (MTS-K), CC BY 4.0';
+  if (pois[0] && pois[0].tk) m.textContent += ' · Preise: '+FUEL_SRC[pois[0].src||'DE'];
 }
 let fitDone='';
 function fitPois(final){
@@ -3504,7 +3504,7 @@ function renderPois(onRoute, partial){
     const age=Math.max(0,Math.round((Date.now()-(pois[0].tk.at||Date.now()))/60000));
     head=`<div class="fhead"><div class="ovsw"><button data-fs="price" aria-pressed="${fs==='price'}">Günstigste zuerst</button><button data-fs="dist" aria-pressed="${fs==='dist'}">${onRoute?'Nach Strecke':'Nach Entfernung'}</button></div>`+
       (best?`<div class="fsum"><b>${FUELN[f]} ab ${fmtPrice(min)} €</b> bei ${esc(best.tk.brand||best.name)}${best.t['addr:city']?' '+esc(best.t['addr:city']):''} · Schnitt ${fmtPrice(avg)} € · ${open.length} von ${pois.length} geöffnet</div>`:'')+
-      `<details class="fexp"><summary>Stand ${age<1?'gerade eben':'vor '+age+' min'} · Erklärung</summary><div class="fine">Preise in € pro Liter, von den Tankstellen an die Markttransparenzstelle für Kraftstoffe (MTS-K) gemeldet und über Tankerkönig abgerufen; seitdem kann sich der Preis geändert haben. Groß steht dein Kraftstoff (${FUELN[f]}, einstellbar beim Fahrzeug), klein die anderen Sorten. „+3,0 ct“ heißt: so viel teurer pro Liter als die günstigste geöffnete Tankstelle in der Liste – bei 80 Litern also 2,40 €. Website, Öffnungszeiten und Ausstattung (LPG, AdBlue, Shop, WC) kommen aus OpenStreetMap.</div></details></div>`;
+      `<details class="fexp"><summary>Stand ${age<1?'gerade eben':'vor '+age+' min'} · Erklärung</summary><div class="fine">Preise in € pro Liter, ${FUEL_SRC_TXT[(pois[0]&&pois[0].src)||'DE']}; seitdem kann sich der Preis geändert haben. Groß steht dein Kraftstoff (${FUELN[f]}, einstellbar beim Fahrzeug), klein die anderen Sorten. „+3,0 ct“ heißt: so viel teurer pro Liter als die günstigste geöffnete Tankstelle in der Liste – bei 80 Litern also 2,40 €. Website, Öffnungszeiten und Ausstattung (LPG, AdBlue, Shop, WC) kommen aus OpenStreetMap.</div></details></div>`;
     enrichFuel(onRoute);
   }
   if (poiCat==='fuel' && !(pois[0] && pois[0].tk)) head=fuelNote();
@@ -5475,6 +5475,75 @@ async function elevForRoute(route){
 }
 
 // ---------- Spritkosten der Route ----------
+// ---------- Spritpreise im Ausland: Frankreich (prix-carburants, data.economie.gouv.fr) und Österreich (E-Control) ----------
+// Beide Dienste sind frei und ohne Key; Abfrage höchstens einmal pro Minute je Ort.
+const FUEL_SRC={DE:'Tankerkönig (MTS-K), CC BY 4.0', FR:'prix-carburants.gouv.fr (Licence Ouverte)', AT:'E-Control Spritpreisrechner'};
+const FUEL_SRC_TXT={
+  DE:'von den Tankstellen an die Markttransparenzstelle für Kraftstoffe (MTS-K) gemeldet und über Tankerkönig abgerufen',
+  FR:'von den Tankstellen an die französische Preisdatenbank (prix-carburants.gouv.fr) gemeldet; ältere Preise stehen mit Datum dabei',
+  AT:'von der E-Control (Spritpreisrechner) – Österreich gibt nur die günstigsten Tankstellen einer Gegend heraus, teurere fehlen in der Liste'};
+const fuelCache={};
+function fuelCenter(onRoute, here, ahead){
+  if (onRoute){ const target=Math.min(ahead+12000, R.total); let i=R.coords.length-1; for (let k=0;k<R.coords.length;k++){ if (R.cum[k]>=target){ i=k; break; } } return [R.coords[i][1],R.coords[i][0]]; }
+  return [here[1],here[0]];
+}
+function fuelFinish(out, onRoute, ahead){
+  if (onRoute){ out.forEach(p=>{ const sn=snapTo(p.ll[1],p.ll[0],true); p.along=sn.along; p.off=sn.d; }); out=out.filter(p=>p.along>=ahead-200 && p.off<=2500).sort((a,b)=>a.along-b.along); }
+  else out.sort((a,b)=>a.dist-b.dist);
+  const f=myFuel();
+  if (f){ const open=out.filter(p=>p.tk.open && p.tk[f]>0); if (open.length){ const min=Math.min(...open.map(p=>p.tk[f])); open.forEach(p=>{ if (p.tk[f]===min) p.cheapest=true; }); } }
+  return out.length?out:null;
+}
+async function fuelCached(key, c, fn){
+  const k=fuelCache[key];
+  if (k && Date.now()-k.t<60000 && hav([k.lng,k.lat],[c[1],c[0]])<8000) return k.list;
+  const list=await fn(); fuelCache[key]={t:Date.now(), lat:c[0], lng:c[1], list}; return list;
+}
+async function fuelFR(onRoute, here, ahead){
+  const c=fuelCenter(onRoute, here, ahead), rad=onRoute?15:10;
+  const list=await fuelCached('FR', c, async()=>{
+    const where=`within_distance(geom, geom'POINT(${c[1].toFixed(5)} ${c[0].toFixed(5)})', ${rad}km)`;
+    const url='https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?limit=100'
+      +'&select=id,adresse,ville,cp,geom,gazole_prix,gazole_maj,sp95_prix,sp95_maj,e10_prix,e10_maj&where='+encodeURIComponent(where);
+    const r=await fetch(url); if (!r.ok) throw new Error('Frankreich: Dienst antwortet nicht ('+r.status+')');
+    return (await r.json()).results||[];
+  });
+  const now=Date.now(), fresh=(v,m)=>v>0 && m && now-Date.parse(m)<7*864e5 ? +v : 0;   // Preise älter als 7 Tage weglassen
+  const out=list.filter(s=>s.geom).map(s=>{
+    const ll=[s.geom.lon,s.geom.lat], maj=s.gazole_maj||s.e10_maj||s.sp95_maj;
+    const old=maj && now-Date.parse(maj)>864e5 ? 'Preis vom '+new Date(maj).toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}) : '';
+    const t={amenity:'fuel'}; if (s.adresse) t['addr:street']=s.adresse; if (s.cp) t['addr:postcode']=String(s.cp); if (s.ville) t['addr:city']=s.ville;
+    return {id:'fr'+s.id, ll, t, src:'FR', dist:hav(here,ll), name:'Tankstelle '+(s.ville||''), street:s.adresse||'',
+      tk:{diesel:fresh(s.gazole_prix,s.gazole_maj), e5:fresh(s.sp95_prix,s.sp95_maj), e10:fresh(s.e10_prix,s.e10_maj), open:true, brand:'', label:old, at:now}};
+  });
+  return fuelFinish(out, onRoute, ahead);
+}
+async function fuelAT(onRoute, here, ahead){
+  const c=fuelCenter(onRoute, here, ahead), f=myFuel()||'diesel', ft=f==='diesel'?'DIE':'SUP';
+  const list=await fuelCached('AT'+ft, c, async()=>{
+    const r=await fetch(`https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=${c[0].toFixed(5)}&longitude=${c[1].toFixed(5)}&fuelType=${ft}&includeClosed=true`);
+    if (!r.ok) throw new Error('Österreich: Dienst antwortet nicht ('+r.status+')');
+    return await r.json()||[];
+  });
+  const now=Date.now();
+  const out=list.filter(s=>s.location).map(s=>{
+    const ll=[+s.location.longitude,+s.location.latitude], pr=(s.prices||[]).find(x=>x.fuelType===ft);
+    const t={amenity:'fuel'}; if (s.location.address) t['addr:street']=s.location.address; if (s.location.postalCode) t['addr:postcode']=String(s.location.postalCode); if (s.location.city) t['addr:city']=s.location.city;
+    const tk={diesel:0, e5:0, e10:0, open:s.open!==false, brand:s.name||'', label:'', at:now}; if (pr) tk[ft==='DIE'?'diesel':(f==='e10'?'e10':'e5')]=+pr.amount;
+    return {id:'at'+s.id, ll, t, src:'AT', dist:hav(here,ll), name:s.name||'Tankstelle', street:s.location.address||'', tk};
+  });
+  return fuelFinish(out, onRoute, ahead);
+}
+// Welcher Dienst für die aktuelle Gegend?
+const fuelAbroad=()=>country==='FR'||country==='AT';
+const fuelAvail=()=>fuelAbroad() || !!S.tkKey;
+async function fuelPrices(onRoute, here, ahead){
+  if (country==='FR') return fuelFR(onRoute, here, ahead);
+  if (country==='AT') return fuelAT(onRoute, here, ahead);
+  if (S.tkKey) return tankerkoenig(onRoute, here, ahead);
+  return null;
+}
+
 let fuelPriceCache=null;
 async function fuelPriceHere(fuel){
   if (fuelPriceCache && fuelPriceCache.fuel===fuel && Date.now()-fuelPriceCache.t<30*60000) return fuelPriceCache;
