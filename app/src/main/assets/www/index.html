@@ -2352,7 +2352,8 @@ function signsVoice(){
   if (!R || !R.signs) return;
   for (const x of R.signs){ const d=x.a-R.along; if (d<0) continue; if (d>1600) break;
     const key='sg'+x.k+Math.round(x.a);
-    if (x.k==='lez' && d<1500 && !nav.spoken[key]){ nav.spoken[key]=1; const ok=x.cc && (S.lezOk||[]).includes(x.cc);
+    if (x.k==='lez' && S.lezVoice && d<1500 && !nav.spoken[key]){  // Ansage nur auf Wunsch (Standard: aus)
+      nav.spoken[key]=1; const ok=x.cc && (S.lezOk||[]).includes(x.cc);
       say((ok?'In ':'Achtung, in ')+spokenDist(d)+' beginnt die Umweltzone'+(x.name?' '+x.name:'')+'.'+(ok?' Deine Freigabe für '+(CNAME[x.cc]||x.cc)+' ist hinterlegt.':(x.cc&&LEZ_NEED[x.cc]?' '+LEZ_NEED[x.cc].replace(/^./,c=>c.toUpperCase()):' Bitte prüfe, ob du einfahren darfst.')), ok?'info':'warn'); }
     if (x.k==='down' && (x.v||0)>=10 && d<500 && !nav.spoken[key]){ nav.spoken[key]=1; say('Achtung, starkes Gefälle'+(x.v?', '+x.v+' Prozent':'')+'.','warn'); }
   }
