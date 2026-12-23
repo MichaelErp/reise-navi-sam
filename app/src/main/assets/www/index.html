@@ -1219,6 +1219,7 @@ body.navmode #radarInfo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 1
     <label class="toggle"><span>Fähren meiden</span><input id="setFerry" type="checkbox"></label>
     <label class="toggle"><span>Maut meiden</span><input id="setToll" type="checkbox"></label>
     <label class="field">Mautbox im Fahrzeug<select id="setTollBox"><option value="adacCamper">ADAC Camper-Mautbox (über 3,5 t)</option><option value="">keine</option></select><small class="fine">Zeigt bei jeder Route je Land, ob die Box die Maut abdeckt oder was du zusätzlich brauchst.</small></label>
+    <div class="field">Umweltzonen-Freigaben vorhanden<div id="lezBox" style="display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px"><label><input type="checkbox" data-lez="DE"> Deutschland (Plakette)</label><label><input type="checkbox" data-lez="NL"> Niederlande</label><label><input type="checkbox" data-lez="BE"> Belgien</label><label><input type="checkbox" data-lez="FR"> Frankreich (Crit’Air)</label></div><small class="fine">Die App sagt vor jeder Umweltzone an, ob deine Freigabe für das Land hinterlegt ist.</small></div>
     </div></details>
     <details class="grp" name="set"><summary>Ansagen &amp; Töne</summary><div class="gb">
     <label class="toggle"><span>Sprachansagen<small id="voiceSub">Deutsch, über die Android-Sprachausgabe</small></span><input id="setVoice" type="checkbox"></label>
@@ -1364,7 +1365,7 @@ const LOC_HELP = IOS
   ? 'Standort freigeben: iPhone-Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites → „Beim Verwenden der App“. Dann die Seite neu laden.'
   : 'Links neben der Adresse auf das Symbol tippen → Berechtigungen → Standort → Zulassen.';
 // Michaels Version: SAM (VanTourer 630 L, Fiat Ducato 4,25 t) ist voreingestellt
-const DEF = { name:'SAM', height:2.58, width:2.05, length:6.36, weight:4.25, axle:2.5, margin:0.15, vehSetDone:true, tollBox:'adacCamper', mapMode:'hybrid',
+const DEF = { name:'SAM', height:2.58, width:2.05, length:6.36, weight:4.25, axle:2.5, margin:0.15, vehSetDone:true, tollBox:'adacCamper', lezOk:['NL','BE','FR'], mapMode:'hybrid',
   narrow:true, camsDE:true, appFloat:true, ferry:false, toll:false, miles:false, voice:true, dark:false, profile:'truck' };
 const S = Object.assign({}, DEF, LS.get('navSettings', {}));
 delete S.vHost;
@@ -2330,6 +2331,12 @@ async function fetchSigns(route){
         prev=cur; }
     });
   }catch(e){}
+  // Land jeder Umweltzone bestimmen (für die Ansage, ob eine Freigabe hinterlegt ist)
+  for (const x of out.filter(o=>o.k==='lez').slice(0,10)){
+    try{ const pt=pointAtR(route,x.a); const j=await (await fetch(`${SRV.photon}/reverse?lon=${pt[0].toFixed(4)}&lat=${pt[1].toFixed(4)}&limit=1`)).json();
+      x.cc=(j.features&&j.features[0]&&j.features[0].properties.countrycode||'').toUpperCase(); }catch(e){}
+    if (route!==R) return;
+  }
   // doppelte gleicher Art dicht hintereinander weglassen
   out.sort((x,y)=>x.a-y.a);
   const res=[]; out.forEach(s2=>{ if (res.some(r=>r.k===s2.k && Math.abs(r.a-s2.a)<150)) return; res.push(s2); });
@@ -2345,7 +2352,8 @@ function signsVoice(){
   if (!R || !R.signs) return;
   for (const x of R.signs){ const d=x.a-R.along; if (d<0) continue; if (d>1600) break;
     const key='sg'+x.k+Math.round(x.a);
-    if (x.k==='lez' && d<1500 && !nav.spoken[key]){ nav.spoken[key]=1; say('Achtung, in '+spokenDist(d)+' beginnt die Umweltzone'+(x.name?' '+x.name:'')+'.','warn'); }
+    if (x.k==='lez' && d<1500 && !nav.spoken[key]){ nav.spoken[key]=1; const ok=x.cc && (S.lezOk||[]).includes(x.cc);
+      say((ok?'In ':'Achtung, in ')+spokenDist(d)+' beginnt die Umweltzone'+(x.name?' '+x.name:'')+'.'+(ok?' Deine Freigabe für '+(CNAME[x.cc]||x.cc)+' ist hinterlegt.':(x.cc&&LEZ_NEED[x.cc]?' '+LEZ_NEED[x.cc].replace(/^./,c=>c.toUpperCase()):' Bitte prüfe, ob du einfahren darfst.')), ok?'info':'warn'); }
     if (x.k==='down' && (x.v||0)>=10 && d<500 && !nav.spoken[key]){ nav.spoken[key]=1; say('Achtung, starkes Gefälle'+(x.v?', '+x.v+' Prozent':'')+'.','warn'); }
   }
 }
@@ -4684,7 +4692,7 @@ async function openSettings(){
   vehToForm(); $('#setMargin').value=S.margin; $('#setCarFuel').value=S.carFuel; keysUnlocked=false; keyDel={}; renderKeys();
   for (const id in T) $('#'+id).checked=S[T[id]];
   $('#setCarCons').value=S.carCons||''; $('#setFuelPrice').value=S.fuelPrice||'';
-  $('#setBreak').value=String(S.breakMin==null?120:S.breakMin); $('#setEve').value=String(S.eveH==null?17:S.eveH); $('#setTollBox').value=S.tollBox==null?'adacCamper':S.tollBox;
+  $('#setBreak').value=String(S.breakMin==null?120:S.breakMin); $('#setEve').value=String(S.eveH==null?17:S.eveH); $('#setTollBox').value=S.tollBox==null?'adacCamper':S.tollBox; document.querySelectorAll('#lezBox [data-lez]').forEach(c=>c.checked=(S.lezOk||[]).includes(c.dataset.lez));
   renderToneRows();
   renderLookOpts(); $('#setSfsPkg').value=S.sfsPkg||''; haToForm(); $('#settings').hidden=false;
   const info=$('#storeInfo');
@@ -4714,7 +4722,7 @@ $('#btnSettingsDone').addEventListener('click',()=>{
   { let v=$('#setSfsPkg').value.trim(); const m=v.match(/id=([\w.]+)/); if (m) v=m[1]; S.sfsPkg=/^[\w.]+$/.test(v)?v:''; }
   for (const id in T) S[T[id]]=$('#'+id).checked;
   { const x=parseFloat(String($('#setCarCons').value).replace(',','.')); S.carCons = x>0?x:0; const y=parseFloat(String($('#setFuelPrice').value).replace(',','.')); S.fuelPrice = y>0?y:0; fuelPriceCache=null; }
-  S.breakMin=+$('#setBreak').value; S.eveH=+$('#setEve').value; S.tollBox=$('#setTollBox').value; haFromForm();
+  S.breakMin=+$('#setBreak').value; S.eveH=+$('#setEve').value; S.tollBox=$('#setTollBox').value; S.lezOk=[...document.querySelectorAll('#lezBox [data-lez]')].filter(c=>c.checked).map(c=>c.dataset.lez); haFromForm();
   save(); setMuteIcon(); updTruckLabel(); drawCams(); applyMapMode(); updCompass(); refreshWeather(true); radioLayout(); $('#settings').hidden=true;
   if (dest && !nav.on) planRoute(); toast('Gespeichert');
 });
@@ -5811,7 +5819,9 @@ const boxOn=()=>S.tollBox==='adacCamper' && heavyOn();
 function boxFor(cc){ if (!boxOn()) return null; const b=BOX_CC[cc]; return b ? b : {st:'extra', t:'Nicht in der Länderliste der Box. Mautregeln für Wohnmobile über 3,5 t vor der Reise prüfen.'+(TOLL[cc]?' Allgemein: '+TOLL[cc].replace(/<[^>]+>/g,''):''), say:'Achtung, die Mautbox gilt hier nicht. Bitte die Mautregeln prüfen.'}; }
 const BOX_ICO={ok:['✅','abgedeckt'], none:['➖','keine Maut'], extra:['⚠️','extra nötig']};
 function boxLine(cc){ const b=boxFor(cc), ic=BOX_ICO[b.st];
-  return `<div class="it"><b>${ic[0]} ${esc(CNAME[cc]||cc)}</b> <span style="font-size:12px;opacity:.75">· ${ic[1]}</span><br>${esc(b.t)}</div>`; }
+  const lz = (S.lezOk||[]).includes(cc) ? '<br>🌿 Umweltzonen: deine Freigabe ist hinterlegt.' : (LEZ_NEED[cc] ? '<br>🌿 Umweltzonen: '+esc(LEZ_NEED[cc]) : '');
+  return `<div class="it"><b>${ic[0]} ${esc(CNAME[cc]||cc)}</b> <span style="font-size:12px;opacity:.75">· ${ic[1]}</span><br>${esc(b.t)}${lz}</div>`; }
+const LEZ_NEED={DE:'grüne Umweltplakette nötig.', FR:'Crit’Air-Plakette nötig.', BE:'vorher online registrieren (Antwerpen, Brüssel, Gent).', NL:'Umweltzonen in vielen Städten – Regeln vorher prüfen.'};
 
 // Beim Grenzübertritt kurz die wichtigsten Regeln ansagen
 const BORDER_TOLL_HEAVY={AT:'Über 3,5 Tonnen brauchst du die GO-Box für die Maut.',CH:'Über 3,5 Tonnen gilt die pauschale Schwerverkehrsabgabe statt der Vignette.',
