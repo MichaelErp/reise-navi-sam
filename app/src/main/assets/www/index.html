@@ -1218,6 +1218,7 @@ body.navmode #radarInfo{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 1
     <label class="toggle"><span>Tempolimit nach Gewicht<small>über 3,5 t: gesetzliche Grenzen des Landes (z. B. DE Landstraße 80, Autobahn 100)</small></span><input id="setHeavyLim" type="checkbox"></label>
     <label class="toggle"><span>Fähren meiden</span><input id="setFerry" type="checkbox"></label>
     <label class="toggle"><span>Maut meiden</span><input id="setToll" type="checkbox"></label>
+    <label class="field">Mautbox im Fahrzeug<select id="setTollBox"><option value="adacCamper">ADAC Camper-Mautbox (über 3,5 t)</option><option value="">keine</option></select><small class="fine">Zeigt bei jeder Route je Land, ob die Box die Maut abdeckt oder was du zusätzlich brauchst.</small></label>
     </div></details>
     <details class="grp" name="set"><summary>Ansagen &amp; Töne</summary><div class="gb">
     <label class="toggle"><span>Sprachansagen<small id="voiceSub">Deutsch, über die Android-Sprachausgabe</small></span><input id="setVoice" type="checkbox"></label>
@@ -1363,7 +1364,7 @@ const LOC_HELP = IOS
   ? 'Standort freigeben: iPhone-Einstellungen → Datenschutz & Sicherheit → Ortungsdienste → Safari-Websites → „Beim Verwenden der App“. Dann die Seite neu laden.'
   : 'Links neben der Adresse auf das Symbol tippen → Berechtigungen → Standort → Zulassen.';
 // Michaels Version: SAM (VanTourer 630 L, Fiat Ducato 4,25 t) ist voreingestellt
-const DEF = { name:'SAM', height:2.58, width:2.05, length:6.36, weight:4.25, axle:2.5, margin:0.15, vehSetDone:true, mapMode:'hybrid',
+const DEF = { name:'SAM', height:2.58, width:2.05, length:6.36, weight:4.25, axle:2.5, margin:0.15, vehSetDone:true, tollBox:'adacCamper', mapMode:'hybrid',
   narrow:true, camsDE:true, appFloat:true, ferry:false, toll:false, miles:false, voice:true, dark:false, profile:'truck' };
 const S = Object.assign({}, DEF, LS.get('navSettings', {}));
 delete S.vHost;
@@ -4683,7 +4684,7 @@ async function openSettings(){
   vehToForm(); $('#setMargin').value=S.margin; $('#setCarFuel').value=S.carFuel; keysUnlocked=false; keyDel={}; renderKeys();
   for (const id in T) $('#'+id).checked=S[T[id]];
   $('#setCarCons').value=S.carCons||''; $('#setFuelPrice').value=S.fuelPrice||'';
-  $('#setBreak').value=String(S.breakMin==null?120:S.breakMin); $('#setEve').value=String(S.eveH==null?17:S.eveH);
+  $('#setBreak').value=String(S.breakMin==null?120:S.breakMin); $('#setEve').value=String(S.eveH==null?17:S.eveH); $('#setTollBox').value=S.tollBox==null?'adacCamper':S.tollBox;
   renderToneRows();
   renderLookOpts(); $('#setSfsPkg').value=S.sfsPkg||''; haToForm(); $('#settings').hidden=false;
   const info=$('#storeInfo');
@@ -4713,7 +4714,7 @@ $('#btnSettingsDone').addEventListener('click',()=>{
   { let v=$('#setSfsPkg').value.trim(); const m=v.match(/id=([\w.]+)/); if (m) v=m[1]; S.sfsPkg=/^[\w.]+$/.test(v)?v:''; }
   for (const id in T) S[T[id]]=$('#'+id).checked;
   { const x=parseFloat(String($('#setCarCons').value).replace(',','.')); S.carCons = x>0?x:0; const y=parseFloat(String($('#setFuelPrice').value).replace(',','.')); S.fuelPrice = y>0?y:0; fuelPriceCache=null; }
-  S.breakMin=+$('#setBreak').value; S.eveH=+$('#setEve').value; haFromForm();
+  S.breakMin=+$('#setBreak').value; S.eveH=+$('#setEve').value; S.tollBox=$('#setTollBox').value; haFromForm();
   save(); setMuteIcon(); updTruckLabel(); drawCams(); applyMapMode(); updCompass(); refreshWeather(true); radioLayout(); $('#settings').hidden=true;
   if (dest && !nav.on) planRoute(); toast('Gespeichert');
 });
@@ -5783,6 +5784,35 @@ const TOLL={
   GB:'<b>Großbritannien:</b> Dartford Crossing online bezahlen (Dart Charge); London: ULEZ und Congestion Charge.'
 };
 const CNAME={DE:'Deutschland',AT:'Österreich',CH:'Schweiz',FR:'Frankreich',IT:'Italien',NL:'Niederlande',BE:'Belgien',LU:'Luxemburg',DK:'Dänemark',PL:'Polen',CZ:'Tschechien',SK:'Slowakei',SI:'Slowenien',HR:'Kroatien',HU:'Ungarn',ES:'Spanien',PT:'Portugal',GB:'Großbritannien',IE:'Irland',SE:'Schweden',NO:'Norwegen',RO:'Rumänien',BG:'Bulgarien',GR:'Griechenland',LI:'Liechtenstein'};
+// ---------- Mautbox im Fahrzeug: je Land abgedeckt oder nicht (ADAC Camper-Mautbox, Wohnmobil über 3,5 t) ----------
+// Quelle: ADAC, Seiten zur Camper-Mautbox (Länderliste, FAQ), Stand Dezember 2026. Ohne Gewähr.
+const BOX_NAME='ADAC Camper-Mautbox';
+const BOX_CC={
+  DE:{st:'none', t:'Für Wohnmobile keine Maut. Nur Warnowtunnel (Rostock) und Herrentunnel (Lübeck) kosten – das zahlt die Box.', say:'In Deutschland keine Maut, nur Warnow- und Herrentunnel zahlt die Mautbox.'},
+  AT:{st:'ok', t:'Streckenmaut auf Autobahnen und Schnellstraßen inklusive Sondermautstrecken – zahlt die Box (statt GO-Box). Keine Vignette nötig.', say:'Die Maut zahlt deine Camper-Mautbox, keine GO-Box nötig.'},
+  CH:{st:'extra', t:'Box gilt hier nicht. Über 3,5 t brauchst du die pauschale Schwerverkehrsabgabe (PSVA) – vor der Einreise über die Via-App oder das Via-Portal lösen, gilt auf allen Straßen.', say:'Achtung, die Mautbox gilt hier nicht. Du brauchst die pauschale Schwerverkehrsabgabe über die Via-App.'},
+  FR:{st:'ok', t:'Péage-Maut – an den Télépéage-Spuren durchfahren, die Box zahlt.', say:'Die Maut zahlt deine Camper-Mautbox, nimm die Télépéage-Spuren.'},
+  IT:{st:'ok', t:'Autostrada-Maut – Telepass-Spuren nutzen, die Box zahlt. Ausnahme: Sizilien, dort an der Mautstelle zahlen.', say:'Die Maut zahlt deine Camper-Mautbox, nimm die Telepass-Spuren. Auf Sizilien gilt sie nicht.'},
+  ES:{st:'ok', t:'Mautautobahnen (Autopista de peaje) – Via-T-Spuren nutzen, die Box zahlt.', say:'Die Maut zahlt deine Camper-Mautbox.'},
+  PT:{st:'ok', t:'Maut inklusive rein elektronischer Strecken – die Box zahlt, keine Registrierung nötig.', say:'Die Maut zahlt deine Camper-Mautbox, auch auf den elektronischen Strecken.'},
+  SI:{st:'ok', t:'Streckenmaut über 3,5 t inklusive Karawankentunnel – die Box zahlt, kein DarsGo-Gerät nötig.', say:'Die Maut zahlt deine Camper-Mautbox, kein DarsGo-Gerät nötig.'},
+  CZ:{st:'ok', t:'Streckenmaut über 3,5 t – die Box zahlt, keine Vignette nötig.', say:'Die Maut zahlt deine Camper-Mautbox.'},
+  BE:{st:'none', t:'Für Wohnmobile keine Maut. Nur der Liefkenshoektunnel (Antwerpen) kostet – das zahlt die Box.', say:'In Belgien keine Maut, nur den Liefkenshoektunnel zahlt die Mautbox.'},
+  DK:{st:'ok', t:'Storebælt-Brücke – die Box zahlt. Øresund-Brücke siehe Schweden.', say:'Die Storebælt-Brücke zahlt deine Camper-Mautbox.'},
+  SE:{st:'ok', t:'Øresund-Brücke – die Box zahlt. City-Maut Stockholm/Göteborg und Brücken Motala/Sundsvall laufen per Kamera; vorher bei EPASS24 registrieren.', say:'Die Øresund-Brücke zahlt deine Camper-Mautbox.'},
+  HR:{st:'extra', t:'Box gilt hier nicht (laut ADAC nicht angebunden). Maut an der Mautstelle bar oder mit Karte bzw. mit ENC-Gerät; Kroatien stellt gerade auf schrankenlose Maut um – vorher prüfen.', say:'Achtung, die Mautbox gilt hier nicht. Maut an der Mautstelle bezahlen.'},
+  PL:{st:'extra', t:'Box gilt hier nicht. Staatliche Autobahnen über 3,5 t mit e-TOLL (App oder Gerät) – vorher registrieren. Private Abschnitte an der Schranke zahlen.', say:'Achtung, die Mautbox gilt hier nicht. Du brauchst e-TOLL.'},
+  NO:{st:'extra', t:'Box gilt hier nicht. Automatische Maut per Kamera – mit AutoPASS-Chip/-Konto günstiger, sonst wird SAM als Lkw abgerechnet.', say:'Achtung, die Mautbox gilt hier nicht. Maut per Kamera, am besten mit AutoPASS.'},
+  HU:{st:'extra', t:'Ungarn steht nicht in der Länderliste der Box (die ADAC-FAQ ist hier widersprüchlich). Über 3,5 t gilt die HU-GO-Streckenmaut – vor der Fahrt beim ADAC (maut-service@adac.de) klären.', say:'Achtung, ob die Mautbox in Ungarn gilt, ist unklar. Über 3,5 Tonnen gilt die HU-GO-Maut.'},
+  NL:{st:'none', t:'Keine allgemeine Autobahnmaut. Einzelne Tunnel (z. B. Westerscheldetunnel) an der Mautstelle zahlen.', say:''},
+  LU:{st:'none', t:'Keine Autobahnmaut.', say:''}
+};
+const boxOn=()=>S.tollBox==='adacCamper' && heavyOn();
+function boxFor(cc){ if (!boxOn()) return null; const b=BOX_CC[cc]; return b ? b : {st:'extra', t:'Nicht in der Länderliste der Box. Mautregeln für Wohnmobile über 3,5 t vor der Reise prüfen.'+(TOLL[cc]?' Allgemein: '+TOLL[cc].replace(/<[^>]+>/g,''):''), say:'Achtung, die Mautbox gilt hier nicht. Bitte die Mautregeln prüfen.'}; }
+const BOX_ICO={ok:['✅','abgedeckt'], none:['➖','keine Maut'], extra:['⚠️','extra nötig']};
+function boxLine(cc){ const b=boxFor(cc), ic=BOX_ICO[b.st];
+  return `<div class="it"><b>${ic[0]} ${esc(CNAME[cc]||cc)}</b> <span style="font-size:12px;opacity:.75">· ${ic[1]}</span><br>${esc(b.t)}</div>`; }
+
 // Beim Grenzübertritt kurz die wichtigsten Regeln ansagen
 const BORDER_TOLL_HEAVY={AT:'Über 3,5 Tonnen brauchst du die GO-Box für die Maut.',CH:'Über 3,5 Tonnen gilt die pauschale Schwerverkehrsabgabe statt der Vignette.',
   SI:'Über 3,5 Tonnen gilt die streckenabhängige Maut mit DarsGo-Gerät.',CZ:'Über 3,5 Tonnen gilt die streckenabhängige Maut statt der Vignette.',SK:'Über 3,5 Tonnen gilt die streckenabhängige Maut statt der Vignette.',
@@ -5793,7 +5823,8 @@ function borderInfo(cc){
   const nm=CNAME[cc]||cc, heavy=heavyOn(), lim=HEAVY_LIM[cc];
   const parts=['Willkommen in '+nm+'.'];
   if (heavy && lim) parts.push(`Für dein Wohnmobil über 3,5 Tonnen: außerorts ${lim.rural}, Autobahn ${lim.mw}.`);
-  const tl=(heavy?BORDER_TOLL_HEAVY:BORDER_TOLL_LIGHT)[cc]; if (tl) parts.push(tl);
+  const bx=boxFor(cc);
+  const tl = bx ? bx.say : (heavy?BORDER_TOLL_HEAVY:BORDER_TOLL_LIGHT)[cc]; if (tl) parts.push(tl);
   const txt=parts.join(' '); say(txt,'info'); toast(txt,10000);
 }
 async function tripHintsForRoute(route){
@@ -5818,6 +5849,11 @@ async function tripHintsForRoute(route){
   if (dest){ try{ const j=await (await fetch(`${SRV.photon}/reverse?lon=${dest.lon}&lat=${dest.lat}&limit=1`)).json(); const c=(j.features&&j.features[0]&&j.features[0].properties.countrycode||'').toUpperCase(); if (c && cc[cc.length-1]!==c) cc.push(c); }catch(e){} }
   if (route!==R) return;
   const uniq=[...new Set(cc)], toll=uniq.filter(c=>TOLL[c]);
+  if (boxOn() && uniq.some(c=>c!=='DE')){
+    box.innerHTML=`<div class="hd">Maut auf der Route · ${esc(BOX_NAME)}</div>`+uniq.map(boxLine).join('')+hints.map(h=>`<div class="it">${h}</div>`).join('')
+      +'<div class="fine">Länderliste der Box laut ADAC (Stand Dezember 2026), kann sich ändern. Regeln für Länder ohne Box vor der Reise prüfen.</div>';
+    box.hidden=false; return;
+  }
   if (uniq.length>1 || toll.length || hints.length){
     box.innerHTML=(uniq.length>1?`<div class="hd">Länder: ${uniq.map(c=>CNAME[c]||c).join(' → ')}</div>`:'<div class="hd">Hinweise zur Strecke</div>')
       +toll.map(c=>`<div class="it">💶 ${TOLL[c]}</div>`).join('')+hints.map(h=>`<div class="it">${h}</div>`).join('')
