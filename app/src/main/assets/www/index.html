@@ -4773,7 +4773,7 @@ $('#btnPinSet').addEventListener('click',async()=>{
 $('#btnPinDel').addEventListener('click',()=>{ if (keysLocked()) return; S.pinHash=''; save(); renderKeys(); toast('PIN entfernt'); });
 async function openSettings(){
   editList=S.vehicles.map(v=>Object.assign({},v)); editVeh=S.veh;
-  vehToForm(); $('#setMargin').value=S.margin; $('#setCarFuel').value=S.carFuel; keysUnlocked=false; keyDel={}; renderKeys();
+  $('#setMargin').value=S.margin; vehToForm(); updFeet(); $('#setCarFuel').value=S.carFuel; keysUnlocked=false; keyDel={}; renderKeys();
   for (const id in T) $('#'+id).checked=S[T[id]];
   $('#setCarCons').value=S.carCons||''; $('#setFuelPrice').value=S.fuelPrice||'';
   $('#setBreak').value=String(S.breakMin==null?120:S.breakMin); $('#setEve').value=String(S.eveH==null?17:S.eveH); $('#setTollBox').value=S.tollBox==null?'adacCamper':S.tollBox; document.querySelectorAll('#lezBox [data-lez]').forEach(c=>c.checked=(S.lezOk||[]).includes(c.dataset.lez));
@@ -4783,7 +4783,7 @@ async function openSettings(){
   { let v=''; try{ v=window.AndroidBridge&&AndroidBridge.version?AndroidBridge.version():''; }catch(e){} $('#appVer').textContent = v ? APPNAME+' Version '+v : ''; }
   try{ const e=await navigator.storage.estimate(); info.textContent=`Belegt: ${Math.round((e.usage||0)/1048576)} MB für Karten und App.`; }catch(e){ info.textContent=''; }
 }
-function updFeet(){ const h=parseFloat($('#setHeight').value); $('#hFeet').textContent = h>0 ? '= '+feet(h)+' · mit Zuschlag '+nf2.format(h+(parseFloat($('#setMargin').value)||0))+' m' : ''; }
+function updFeet(){ const num=id=>parseFloat(String($(id).value).replace(',','.')); const h=num('#setHeight'), m=num('#setMargin'); $('#hFeet').textContent = h>0 ? '= '+feet(h)+' · mit Zuschlag '+nf2.format(h+(m>=0?m:(S.margin||0)))+' m' : ''; }
 $('#setHeight').addEventListener('input',updFeet); $('#setMargin').addEventListener('input',updFeet);
 $('#btnSettings').addEventListener('click',()=>openMenu());
 $('#settings').addEventListener('click',e=>{ if (e.target.id==='settings') $('#settings').hidden=true; });
