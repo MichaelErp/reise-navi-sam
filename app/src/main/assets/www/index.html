@@ -1742,7 +1742,24 @@ async function geoFind(text, c, limit, signal){
     }catch(e){ T.done(); if (signal && signal.aborted) throw e; geoLastErr='Photon '+(e.name==='AbortError'?'Zeitüberschreitung':'nicht erreichbar'); }
     if (n===0) await new Promise(res=>setTimeout(res,600));
   }
+  // Ersatz: MapTiler-Suche mit dem eigenen MapTiler-Key, wenn Photon nicht antwortet
+  if (S.mtKey){ try{ return await mtGeocode(text, c, limit, signal); }catch(e){ if (signal && signal.aborted) throw e; geoLastErr+=' · MapTiler: '+e.message; } }
   throw new Error(geoLastErr||'Ortssuche nicht erreichbar');
+}
+async function mtGeocode(text, c, limit, signal){
+  const r=await fetch(`https://api.maptiler.com/geocoding/${encodeURIComponent(text)}.json?key=${encodeURIComponent(S.mtKey)}&language=de&limit=${Math.min(limit,10)}&proximity=${c[1].toFixed(4)},${c[0].toFixed(4)}`,{signal});
+  if (!r.ok) throw new Error('Fehler '+r.status);
+  const j=await r.json();
+  // in das Format der Photon-Treffer umwandeln
+  return (j.features||[]).filter(f=>f.center||f.geometry).map(f=>{
+    const ctx=f.context||[], pick=re=>{ const x=ctx.find(k=>re.test(k.id||'')); return x?x.text:''; };
+    const ll=f.center||f.geometry.coordinates;
+    const isAddr=(f.place_type||[]).includes('address');
+    return {geometry:{type:'Point',coordinates:[+ll[0],+ll[1]]}, properties:{
+      name: isAddr?'':f.text, street: isAddr?f.text:'', housenumber: f.address||'',
+      postcode: pick(/^postal_code/), city: pick(/^(municipality|place|locality)/)||pick(/^(county|region)/), country: pick(/^country/),
+      countrycode: ((ctx.find(k=>/^country/.test(k.id||''))||{}).country_code||'').toUpperCase(), src:'maptiler'}};
+  });
 }
 async function search(){
   let text=q.value.trim();
@@ -1751,7 +1768,7 @@ async function search(){
   else if (/https?:\/\/\S*(goo\.gl|google\.[a-z.]+\/maps)/i.test(text)){ const rest=text.replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim(); if (rest.length>=3){ q.value=rest; text=rest; } else { toast('Kurzlink ohne Ortsangabe – in Google Maps bitte Adresse oder Koordinaten kopieren',4500); return; } }
   const cc=parseCoords(text);
   if (cc){ hits=[{name:'Koordinate', sub:fmtLL(cc.lat,cc.lon), lat:cc.lat, lon:cc.lon}]; res.innerHTML=`<li class="lbl">Koordinate erkannt</li><li data-i="0"><span class="r1">${esc(fmtLL(cc.lat,cc.lon))}</span><span class="r2">${esc(fmtDM(cc.lat,cc.lon))} · als Ziel übernehmen</span></li>`; res.hidden=false; return; } if (qCtrl) qCtrl.abort(); qCtrl=new AbortController();
-  { const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=cm.map((h,i)=>`<li data-i="${i}"><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join('')+'<li class="lbl">Suche Orte …</li>'; res.hidden=false; } }
+  { const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=cm.map((h,i)=>`<li data-i="${i}"><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join('')+'<li class="lbl">Suche Orte …</li>'; res.hidden=false; } else { hits=[]; res.innerHTML='<li class="lbl">Suche Orte …</li>'; res.hidden=false; } }
   const c = pos ? [pos.lat,pos.lon] : [map.getCenter().lat,map.getCenter().lng];
   try{
     const feats=await geoFind(text, c, 7, qCtrl.signal);
@@ -1763,7 +1780,7 @@ async function search(){
     const cats=matchCats(text);
     res.innerHTML = catLi(cats) + (hits.length ? hits.map((h,i)=>`<li data-i="${i}"><span class="r1">${h.ct?CT_SVG:''}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join('') : (cats.length?'':'<li class="lbl">Nichts gefunden</li>'));
     res.hidden=false;
-  }catch(e){ if (e.name!=='AbortError'){ const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=hits.map((h,i)=>`<li data-i="${i}"><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join(''); res.hidden=false; } toast(navigator.onLine?'Suche nicht erreichbar.':'Offline – Suche braucht Netz.'); } }
+  }catch(e){ if (e.name!=='AbortError'){ const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=hits.map((h,i)=>`<li data-i="${i}"><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join(''); res.hidden=false; } else { hits=[]; res.innerHTML='<li class="lbl">Ortssuche gerade nicht erreichbar'+(S.mtKey?'':' – mit MapTiler-Key gibt es eine Ersatzsuche')+'</li>'; res.hidden=false; } toast(navigator.onLine?'Suche nicht erreichbar.':'Offline – Suche braucht Netz.'); } }
 }
 res.addEventListener('click',e=>{ if (e.target.closest('[data-openhist]')){ closeSearch(); q.blur(); openMenu('hist'); return; } const cb=e.target.closest('[data-cat]'); if (!cb && e.target.closest('[data-toggle]')){ catsOpen=!catsOpen; showRecent(); return; } if (cb){ closeSearch(); q.blur(); poiCat=cb.dataset.cat; openPoi(); return; } const li=e.target.closest('li[data-i]'); if (li) pick(hits[+li.dataset.i]); });
 function pick(h){
