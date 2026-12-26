@@ -1986,7 +1986,14 @@ async function planRoute(isReroute){
     if ((!r.ok || j.error || !j.trip) && body.exclude_polygons){ // gesperrte Stellen machen das Ziel unerreichbar: ohne Sperre noch einmal
       delete body.exclude_polygons; nav.excl=[]; r=await vFetch('/route?json='+encodeURIComponent(JSON.stringify(body))); j=await r.json(); }
     if (my!==routeReq) return;
-    if (!r.ok || j.error || !j.trip){ throw new Error(j.error || ('Fehler '+r.status)); }
+    // Strecke länger als der Server erlaubt (1500 km Luftlinie): in Etappen rechnen und zusammensetzen
+    if ((!r.ok || j.error || !j.trip) && (j.error_code===154 || /max distance limit/i.test(j.error||''))){
+      if (!isReroute) $('#routeMeta').textContent='Lange Strecke – wird in Etappen berechnet …';
+      const trip=await longRoute(body);
+      if (my!==routeReq) return;
+      j={trip};
+    }
+    if (!r.ok && !j.trip || j.error || !j.trip){ throw new Error(j.error || ('Fehler '+r.status)); }
     routes=[j.trip, ...((j.alternates||[]).map(a=>a.trip).filter(Boolean))].map(buildRoute);
     selectRoute(0, isReroute);
     if (!isReroute) fitRoute();
@@ -2001,6 +2008,52 @@ async function planRoute(isReroute){
     if (isReroute){ const ni=$('#navInfo'); ni.textContent = offline ? 'Abseits der Route – offline, keine Neuberechnung' : msg; ni.hidden=false; }
     else $('#routeMeta').textContent=msg;
   }finally{ nav.rerouting=false; }
+}
+// ---------- Lange Strecken: der Server rechnet höchstens 1500 km Luftlinie pro Anfrage ----------
+const LONG_MAX=1300000;   // Sicherheitsabstand zur Grenze
+function gcPoint(a, b, f){ // Punkt auf der Großkreis-Linie zwischen a und b (Anteil f)
+  const r=Math.PI/180, la1=a.lat*r, lo1=a.lon*r, la2=b.lat*r, lo2=b.lon*r;
+  const d=2*Math.asin(Math.sqrt(Math.sin((la2-la1)/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin((lo2-lo1)/2)**2)); if (!d) return {lat:a.lat, lon:a.lon};
+  const A=Math.sin((1-f)*d)/Math.sin(d), B=Math.sin(f*d)/Math.sin(d);
+  const x=A*Math.cos(la1)*Math.cos(lo1)+B*Math.cos(la2)*Math.cos(lo2), y=A*Math.cos(la1)*Math.sin(lo1)+B*Math.cos(la2)*Math.sin(lo2), z=A*Math.sin(la1)+B*Math.sin(la2);
+  return {lat:Math.atan2(z,Math.sqrt(x*x+y*y))/r, lon:Math.atan2(y,x)/r};
+}
+const llDist=(a,b)=>hav([a.lon,a.lat],[b.lon,b.lat]);
+function mergeLegs(a, b){ // zwei Teilstücke an einem künstlichen Etappenpunkt zu einer Strecke verbinden
+  const ca=decode6(a.shape), cb=decode6(b.shape), off=ca.length-1;
+  const ma=a.maneuvers.slice(), mb=b.maneuvers.slice();
+  if (ma.length && [4,5,6].includes(ma[ma.length-1].type)) ma.pop();
+  if (mb.length && [1,2,3].includes(mb[0].type)) mb.shift();
+  if (ma.length) ma[ma.length-1]=Object.assign({},ma[ma.length-1],{end_shape_index:off});
+  mb.forEach(m=>{ m.begin_shape_index+=off; if (m.end_shape_index!=null) m.end_shape_index+=off; });
+  const sa=a.summary||{}, sb=b.summary||{}, sum=Object.assign({},sa,{time:(sa.time||0)+(sb.time||0), length:(sa.length||0)+(sb.length||0)});
+  ['has_toll','has_highway','has_ferry','has_time_restrictions'].forEach(k=>{ if (k in sa || k in sb) sum[k]=!!(sa[k]||sb[k]); });
+  return Object.assign({},a,{shape:encode6(ca.concat(cb.slice(1))), maneuvers:ma.concat(mb), summary:sum});
+}
+async function longRoute(body){
+  // 1. Zu lange Abschnitte mit Etappenpunkten auf der Luftlinie auffüllen (alle ~900 km)
+  const pts=[];
+  body.locations.forEach((l,i)=>{
+    if (i){ const prev=body.locations[i-1], d=llDist(prev,l), n=Math.ceil(d/900000);
+      for (let k=1;k<n;k++){ const g=gcPoint(prev,l,k/n); pts.push({lat:+g.lat.toFixed(6), lon:+g.lon.toFixed(6), type:'break', search_cutoff:100000, _split:true}); } }
+    pts.push(Object.assign({},l));
+  });
+  // 2. In Anfragen bis 1300 km Luftlinie aufteilen; Grenzpunkte gehören zu beiden Teilen
+  const chunks=[]; let cur=[pts[0]], acc=0;
+  for (let i=1;i<pts.length;i++){ const d=llDist(pts[i-1],pts[i]);
+    if (acc+d>LONG_MAX && cur.length>1){ chunks.push(cur); cur=[pts[i-1]]; acc=0; }
+    cur.push(pts[i]); acc+=d; }
+  chunks.push(cur);
+  // 3. Teilstücke nacheinander rechnen
+  const legs=[], time=[0], len=[0]; let n=0;
+  for (const c of chunks){
+    n++; if ($('#sheet') && !$('#sheet').hidden) $('#routeMeta').textContent=`Lange Strecke – Etappe ${n} von ${chunks.length} wird berechnet …`;
+    const b=Object.assign({},body,{locations:c.map((l,k)=>{ const o=Object.assign({},l); delete o._split; if (k>0) delete o.heading; return o; })}); delete b.alternates;
+    const t=await vPost('/route', b);
+    t.legs.forEach((leg,k)=>{ const startPt=c[k]; if (legs.length && startPt._split) legs[legs.length-1]=mergeLegs(legs[legs.length-1],leg); else legs.push(leg); });
+    time[0]+=t.summary.time; len[0]+=t.summary.length;
+  }
+  return {legs, summary:{time:time[0], length:len[0]}, locations:body.locations};
 }
 async function planGpxRoute(isReroute){
   const my=++routeReq;
