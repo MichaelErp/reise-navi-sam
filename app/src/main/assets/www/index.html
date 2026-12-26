@@ -5964,14 +5964,14 @@ const TOLL={
   NO:'<b>Norwegen:</b> automatische Maut per Kennzeichen (AutoPASS) – vorher Konto anlegen, sonst Rechnung per Post.',
   GB:'<b>Großbritannien:</b> Dartford Crossing online bezahlen (Dart Charge); London: ULEZ und Congestion Charge.'
 };
-const CNAME={DE:'Deutschland',AT:'Österreich',CH:'Schweiz',FR:'Frankreich',IT:'Italien',NL:'Niederlande',BE:'Belgien',LU:'Luxemburg',DK:'Dänemark',PL:'Polen',CZ:'Tschechien',SK:'Slowakei',SI:'Slowenien',HR:'Kroatien',HU:'Ungarn',ES:'Spanien',PT:'Portugal',GB:'Großbritannien',IE:'Irland',SE:'Schweden',NO:'Norwegen',RO:'Rumänien',BG:'Bulgarien',GR:'Griechenland',LI:'Liechtenstein'};
+const CNAME={DE:'Deutschland',AT:'Österreich',CH:'Schweiz',FR:'Frankreich',IT:'Italien',NL:'Niederlande',BE:'Belgien',LU:'Luxemburg',DK:'Dänemark',PL:'Polen',CZ:'Tschechien',SK:'Slowakei',SI:'Slowenien',HR:'Kroatien',HU:'Ungarn',ES:'Spanien',PT:'Portugal',GB:'Großbritannien',IE:'Irland',SE:'Schweden',NO:'Norwegen',RO:'Rumänien',BG:'Bulgarien',GR:'Griechenland',LI:'Liechtenstein',RS:'Serbien',ME:'Montenegro',BA:'Bosnien und Herzegowina',AL:'Albanien',MK:'Nordmazedonien',XK:'Kosovo',TR:'Türkei'};
 // ---------- Mautbox im Fahrzeug: je Land abgedeckt oder nicht (ADAC Camper-Mautbox, Wohnmobil über 3,5 t) ----------
 // Quelle: ADAC, Seiten zur Camper-Mautbox (Länderliste, FAQ), Stand Dezember 2026. Ohne Gewähr.
 const BOX_NAME='ADAC Camper-Mautbox';
 const BOX_CC={
   DE:{st:'none', t:'Für Wohnmobile keine Maut. Nur Warnowtunnel (Rostock) und Herrentunnel (Lübeck) kosten – das zahlt die Box.', say:'In Deutschland keine Maut, nur Warnow- und Herrentunnel zahlt die Mautbox.'},
   AT:{st:'ok', t:'Streckenmaut auf Autobahnen und Schnellstraßen inklusive Sondermautstrecken – zahlt die Box (statt GO-Box). Keine Vignette nötig.', say:'Die Maut zahlt deine Camper-Mautbox, keine GO-Box nötig.'},
-  CH:{st:'extra', t:'Box gilt hier nicht. Über 3,5 t brauchst du die pauschale Schwerverkehrsabgabe (PSVA) – vor der Einreise über die Via-App oder das Via-Portal lösen, gilt auf allen Straßen.', say:'Achtung, die Mautbox gilt hier nicht. Du brauchst die pauschale Schwerverkehrsabgabe über die Via-App.'},
+  CH:{st:'extra', buy:[['PSVA im Via-Portal (BAZG) kaufen','https://via.admin.ch/shop']], t:'Box gilt hier nicht. Über 3,5 t brauchst du die pauschale Schwerverkehrsabgabe (PSVA) statt der Vignette – vor der Einreise im Via-Portal lösen (Kreditkarte), gilt auf allen Straßen.', say:'Achtung, die Mautbox gilt hier nicht. Du brauchst die pauschale Schwerverkehrsabgabe über die Via-App.'},
   FR:{st:'ok', t:'Péage-Maut – an den Télépéage-Spuren durchfahren, die Box zahlt.', say:'Die Maut zahlt deine Camper-Mautbox, nimm die Télépéage-Spuren.'},
   IT:{st:'ok', t:'Autostrada-Maut – Telepass-Spuren nutzen, die Box zahlt. Ausnahme: Sizilien, dort an der Mautstelle zahlen.', say:'Die Maut zahlt deine Camper-Mautbox, nimm die Telepass-Spuren. Auf Sizilien gilt sie nicht.'},
   ES:{st:'ok', t:'Mautautobahnen (Autopista de peaje) – Via-T-Spuren nutzen, die Box zahlt.', say:'Die Maut zahlt deine Camper-Mautbox.'},
@@ -5980,20 +5980,30 @@ const BOX_CC={
   CZ:{st:'ok', t:'Streckenmaut über 3,5 t – die Box zahlt, keine Vignette nötig.', say:'Die Maut zahlt deine Camper-Mautbox.'},
   BE:{st:'none', t:'Für Wohnmobile keine Maut. Nur der Liefkenshoektunnel (Antwerpen) kostet – das zahlt die Box.', say:'In Belgien keine Maut, nur den Liefkenshoektunnel zahlt die Mautbox.'},
   DK:{st:'ok', t:'Storebælt-Brücke – die Box zahlt. Øresund-Brücke siehe Schweden.', say:'Die Storebælt-Brücke zahlt deine Camper-Mautbox.'},
-  SE:{st:'ok', t:'Øresund-Brücke – die Box zahlt. City-Maut Stockholm/Göteborg und Brücken Motala/Sundsvall laufen per Kamera; vorher bei EPASS24 registrieren.', say:'Die Øresund-Brücke zahlt deine Camper-Mautbox.'},
-  HR:{st:'extra', t:'Box gilt hier nicht (laut ADAC nicht angebunden). Maut an der Mautstelle bar oder mit Karte bzw. mit ENC-Gerät; Kroatien stellt gerade auf schrankenlose Maut um – vorher prüfen.', say:'Achtung, die Mautbox gilt hier nicht. Maut an der Mautstelle bezahlen.'},
-  PL:{st:'extra', t:'Box gilt hier nicht. Staatliche Autobahnen über 3,5 t mit e-TOLL (App oder Gerät) – vorher registrieren. Private Abschnitte an der Schranke zahlen.', say:'Achtung, die Mautbox gilt hier nicht. Du brauchst e-TOLL.'},
-  NO:{st:'extra', t:'Box gilt hier nicht. Automatische Maut per Kamera – mit AutoPASS-Chip/-Konto günstiger, sonst wird SAM als Lkw abgerechnet.', say:'Achtung, die Mautbox gilt hier nicht. Maut per Kamera, am besten mit AutoPASS.'},
-  HU:{st:'extra', t:'Ungarn steht nicht in der Länderliste der Box (die ADAC-FAQ ist hier widersprüchlich). Über 3,5 t gilt die HU-GO-Streckenmaut – vor der Fahrt beim ADAC (maut-service@adac.de) klären.', say:'Achtung, ob die Mautbox in Ungarn gilt, ist unklar. Über 3,5 Tonnen gilt die HU-GO-Maut.'},
+  SE:{st:'ok', buy:[['EPASS24 (Citymaut, Brücken)','https://www.epass24.com']], t:'Øresund-Brücke – die Box zahlt. City-Maut Stockholm/Göteborg und Brücken Motala/Sundsvall laufen per Kamera; vorher bei EPASS24 registrieren.', say:'Die Øresund-Brücke zahlt deine Camper-Mautbox.'},
+  HR:{st:'extra', buy:[['ENC-Gerät bei HAC (Hrvatske autoceste)','https://www.hac.hr']], t:'Box gilt hier nicht. Bis Ende Februar 2027 an der Mautstelle bar oder mit Karte zahlen. Ab 1. März 2027 gibt es keine Mautstellen mehr (System Crolibertas): Über 3,5 t ist dann ein ENC-Gerät Pflicht (ca. 15 €, bei HAC oder an Verkaufsstellen der Mautstationen). Das ENC-Gerät lässt sich auch für Serbien freischalten.', say:'Achtung, die Mautbox gilt hier nicht. Maut an der Mautstelle, ab März 2027 nur noch mit ENC-Gerät.'},
+  PL:{st:'extra', buy:[['e-TOLL registrieren','https://etoll.gov.pl']], t:'Box gilt hier nicht. Staatliche Autobahnen über 3,5 t mit e-TOLL (App oder Gerät) – vorher registrieren. Private Abschnitte an der Schranke zahlen.', say:'Achtung, die Mautbox gilt hier nicht. Du brauchst e-TOLL.'},
+  NO:{st:'extra', buy:[['AutoPASS-Konto','https://www.autopass.no']], t:'Box gilt hier nicht. Automatische Maut per Kamera – mit AutoPASS-Chip/-Konto günstiger, sonst wird SAM als Lkw abgerechnet.', say:'Achtung, die Mautbox gilt hier nicht. Maut per Kamera, am besten mit AutoPASS.'},
+  HU:{st:'extra', buy:[['HU-GO (offizielles Portal)','https://www.hu-go.hu']], t:'Ungarn steht nicht in der Länderliste der Box (die ADAC-FAQ ist hier widersprüchlich). Über 3,5 t gilt die HU-GO-Streckenmaut – vor der Fahrt beim ADAC (maut-service@adac.de) klären.', say:'Achtung, ob die Mautbox in Ungarn gilt, ist unklar. Über 3,5 Tonnen gilt die HU-GO-Maut.'},
   NL:{st:'none', t:'Keine allgemeine Autobahnmaut. Einzelne Tunnel (z. B. Westerscheldetunnel) an der Mautstelle zahlen.', say:''},
-  LU:{st:'none', t:'Keine Autobahnmaut.', say:''}
+  LU:{st:'none', t:'Keine Autobahnmaut.', say:''},
+  SK:{st:'extra', buy:[['eMýto (offizielles Portal)','https://www.emyto.sk']], t:'Nicht in der Länderliste der Box hinterlegt. Über 3,5 t gilt streckenabhängige Maut mit Bordgerät statt E-Vignette – vor der Fahrt beim ADAC klären, sonst Gerät bei eMýto holen.', say:'Achtung, ob die Mautbox in der Slowakei gilt, ist nicht geklärt. Über 3,5 Tonnen brauchst du sonst ein eMýto-Gerät.'},
+  BG:{st:'extra', buy:[['BG Toll (Routenpass oder Gerät)','https://www.bgtoll.bg']], t:'Box gilt hier nicht. Über 3,5 t streckenabhängige Maut – vorher einen Routenpass kaufen oder ein Gerät registrieren.', say:'Achtung, die Mautbox gilt hier nicht. Du brauchst einen Routenpass.'},
+  RS:{st:'extra', t:'Box gilt hier nicht. Bei der Auffahrt Ticket ziehen, an der Ausfahrt bar (Dinar/Euro) oder mit Karte zahlen – nichts vorher buchen. Ein kroatisches ENC-Gerät kann man für Serbien freischalten lassen.', say:'Achtung, die Mautbox gilt hier nicht. Ticket ziehen und an der Ausfahrt zahlen.'},
+  ME:{st:'extra', t:'Box gilt hier nicht. Maut nur für den Sozina-Tunnel (Podgorica–Bar) und die Autobahn A1 – an der Mautstelle bar oder mit Karte, nichts vorher buchen.', say:'In Montenegro Maut nur am Sozina-Tunnel und auf der Autobahn, an der Mautstelle zahlen.'},
+  BA:{st:'extra', t:'Box gilt hier nicht. Autobahnmaut an der Mautstelle bar oder mit Karte – nichts vorher buchen.', say:'Achtung, die Mautbox gilt hier nicht. Maut an der Mautstelle zahlen.'},
+  MK:{st:'extra', t:'Box gilt hier nicht. Maut pro Abschnitt an den Mautstellen, bar oder mit Karte – nichts vorher buchen.', say:'Achtung, die Mautbox gilt hier nicht. Maut an den Mautstellen zahlen.'},
+  AL:{st:'none', t:'Fast keine Maut. Nur auf der Autobahn A1 Richtung Kosovo (Kalimash-Tunnel) an der Mautstelle zahlen.', say:'In Albanien fast keine Maut.'},
+  GR:{st:'extra', t:'Box gilt hier nicht. Maut an den Mautstellen bar oder mit Karte – nichts vorher buchen.', say:'Achtung, die Mautbox gilt hier nicht. Maut an den Mautstellen zahlen.'}
 };
+const BOX_HOME=['Camper-Mautbox im ADAC Mautportal','https://www.adac.de/fahrzeugwelt/maut-vignette/campermautbox/'];
 const boxOn=()=>S.tollBox==='adacCamper' && heavyOn();
 function boxFor(cc){ if (!boxOn()) return null; const b=BOX_CC[cc]; return b ? b : {st:'extra', t:'Nicht in der Länderliste der Box. Mautregeln für Wohnmobile über 3,5 t vor der Reise prüfen.'+(TOLL[cc]?' Allgemein: '+TOLL[cc].replace(/<[^>]+>/g,''):''), say:'Achtung, die Mautbox gilt hier nicht. Bitte die Mautregeln prüfen.'}; }
-const BOX_ICO={ok:['✅','abgedeckt'], none:['➖','keine Maut'], extra:['⚠️','extra nötig']};
+const BOX_ICO={ok:['✅','abgedeckt'], none:['➖','keine Maut'], extra:['⚠️','Box gilt nicht']};
 function boxLine(cc){ const b=boxFor(cc), ic=BOX_ICO[b.st];
   const lz = (S.lezOk||[]).includes(cc) ? '<br>🌿 Umweltzonen: deine Freigabe ist hinterlegt.' : (LEZ_NEED[cc] ? '<br>🌿 Umweltzonen: '+esc(LEZ_NEED[cc]) : '');
-  return `<div class="it"><b>${ic[0]} ${esc(CNAME[cc]||cc)}</b> <span style="font-size:12px;opacity:.75">· ${ic[1]}</span><br>${esc(b.t)}${lz}</div>`; }
+  const bl=(b.buy||[]).map(([l,u])=>`<br>🛒 <a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join('');
+  return `<div class="it"><b>${ic[0]} ${esc(CNAME[cc]||cc)}</b> <span style="font-size:12px;opacity:.75">· ${ic[1]}</span><br>${esc(b.t)}${bl}${lz}</div>`; }
 const LEZ_NEED={DE:'grüne Umweltplakette nötig.', FR:'Crit’Air-Plakette nötig.', BE:'vorher online registrieren (Antwerpen, Brüssel, Gent).', NL:'Umweltzonen in vielen Städten – Regeln vorher prüfen.'};
 
 // Beim Grenzübertritt kurz die wichtigsten Regeln ansagen
@@ -6009,6 +6019,16 @@ function borderInfo(cc){
   const bx=boxFor(cc);
   const tl = bx ? bx.say : (heavy?BORDER_TOLL_HEAVY:BORDER_TOLL_LIGHT)[cc]; if (tl) parts.push(tl);
   const txt=parts.join(' '); say(txt,'info'); toast(txt,10000);
+}
+// Land an einer Stelle: Photon, bei Ausfall MapTiler
+async function ccAt(lon,lat){
+  try{ const j=await (await fetch(`${SRV.photon}/reverse?lon=${(+lon).toFixed(4)}&lat=${(+lat).toFixed(4)}&limit=1`)).json();
+    const c=(j.features&&j.features[0]&&j.features[0].properties.countrycode||'').toUpperCase(); if (c) return c; }catch(e){}
+  if (!S.mtKey) return '';
+  try{ const j=await (await fetch(`https://api.maptiler.com/geocoding/${(+lon).toFixed(4)},${(+lat).toFixed(4)}.json?key=${encodeURIComponent(S.mtKey)}&types=country&limit=1`)).json();
+    const f=(j.features||[])[0]; if (!f) return '';
+    const c=(f.properties&&f.properties.country_code) || ((f.context||[]).find(x=>x.country_code)||{}).country_code || '';
+    return String(c).toUpperCase(); }catch(e){ return ''; }
 }
 async function tripHintsForRoute(route){
   const box=$('#tripHints'); box.hidden=true; if (!route || S.profile==='foot' || S.profile==='bike') return;
@@ -6026,15 +6046,15 @@ async function tripHintsForRoute(route){
   const cc=[]; const step=Math.max(30000, route.total/25);
   for (let a=0; a<=route.total; a+=step){
     const p=pointAtR(route,a);
-    try{ const j=await (await fetch(`${SRV.photon}/reverse?lon=${p[0].toFixed(4)}&lat=${p[1].toFixed(4)}&limit=1`)).json(); if (route!==R) return;
-      const c=(j.features&&j.features[0]&&j.features[0].properties.countrycode||'').toUpperCase(); if (c && cc[cc.length-1]!==c) cc.push(c); }catch(e){}
+    const c=await ccAt(p[0],p[1]); if (route!==R) return; if (c && cc[cc.length-1]!==c) cc.push(c);
   }
-  if (dest){ try{ const j=await (await fetch(`${SRV.photon}/reverse?lon=${dest.lon}&lat=${dest.lat}&limit=1`)).json(); const c=(j.features&&j.features[0]&&j.features[0].properties.countrycode||'').toUpperCase(); if (c && cc[cc.length-1]!==c) cc.push(c); }catch(e){} }
+  if (dest){ const c=await ccAt(dest.lon,dest.lat); if (c && cc[cc.length-1]!==c) cc.push(c); }
   if (route!==R) return;
   const uniq=[...new Set(cc)], toll=uniq.filter(c=>TOLL[c]);
   if (boxOn() && uniq.some(c=>c!=='DE')){
     box.innerHTML=`<div class="hd">Maut auf der Route · ${esc(BOX_NAME)}</div>`+uniq.map(boxLine).join('')+hints.map(h=>`<div class="it">${h}</div>`).join('')
-      +'<div class="fine">Länderliste der Box laut ADAC (Stand Dezember 2026), kann sich ändern. Regeln für Länder ohne Box vor der Reise prüfen.</div>';
+      +`<div class="it">🛒 <a href="${BOX_HOME[1]}" target="_blank" rel="noopener">${esc(BOX_HOME[0])}</a> (Box, Länder, Abrechnung)</div>`
+      +'<div class="fine">Länderliste der Box und Mautregeln Stand Dezember 2026, können sich ändern. Vor der Reise prüfen.</div>';
     box.hidden=false; return;
   }
   if (uniq.length>1 || toll.length || hints.length){
