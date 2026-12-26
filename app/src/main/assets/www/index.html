@@ -2003,7 +2003,7 @@ async function planRoute(isReroute){
     const offline=!navigator.onLine || e instanceof TypeError;
     const msg = !navigator.onLine ? 'Kein Netz – Route kann gerade nicht berechnet werden.'
       : e instanceof TypeError ? 'Routing-Server gerade nicht erreichbar. Bitte gleich noch einmal versuchen.'
-      : /No path|No suitable edges/i.test(e.message) ? 'Keine passende Route gefunden. Für dieses Fahrzeug ist das Ziel eventuell nicht erreichbar.'
+      : /No path|No suitable edges/i.test(e.message) ? 'Keine passende Route gefunden. Für dieses Fahrzeug ist das Ziel eventuell nicht erreichbar.'+(/Etappe/.test(e.message)?' ['+e.message.replace(/^.*?\(/,'').replace(/\)$/,'')+']':' [Ziel '+dest.lat.toFixed(4)+', '+dest.lon.toFixed(4)+']')
       : 'Routing-Server meldet: '+e.message;
     if (isReroute){ const ni=$('#navInfo'); ni.textContent = offline ? 'Abseits der Route – offline, keine Neuberechnung' : msg; ni.hidden=false; }
     else $('#routeMeta').textContent=msg;
@@ -2055,7 +2055,7 @@ async function longRouteTry(body, shift){
   for (const c of chunks){
     n++; if ($('#sheet') && !$('#sheet').hidden) $('#routeMeta').textContent=`Lange Strecke – Etappe ${n} von ${chunks.length} wird berechnet …`;
     const b=Object.assign({},body,{locations:c.map((l,k)=>{ const o=Object.assign({},l); delete o._split; if (k>0) delete o.heading; return o; })}); delete b.alternates;
-    const t=await vPost('/route', b);
+    let t; try{ t=await vPost('/route', b); }catch(e){ e.message+=` (Etappe ${n} von ${chunks.length}, ${c[0].lat.toFixed(3)},${c[0].lon.toFixed(3)} → ${c[c.length-1].lat.toFixed(3)},${c[c.length-1].lon.toFixed(3)})`; throw e; }
     t.legs.forEach((leg,k)=>{ const startPt=c[k]; if (legs.length && startPt._split) legs[legs.length-1]=mergeLegs(legs[legs.length-1],leg); else legs.push(leg); });
     time[0]+=t.summary.time; len[0]+=t.summary.length;
   }
