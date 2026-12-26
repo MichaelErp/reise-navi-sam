@@ -83,6 +83,8 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 #results{list-style:none;margin:0;padding:6px;max-height:50vh;overflow:auto}
 #results li{padding:10px 12px;border-radius:14px;cursor:pointer;display:flex;flex-direction:column;gap:2px}
 #results li:active{background:var(--rim)}
+#results li.hasvia{position:relative;padding-right:96px}
+#results .rvia{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;border-radius:12px;padding:8px 10px;font:inherit;font-size:13px;font-weight:700;background:var(--rim);color:inherit}
 #results .r1{font-weight:600}
 #results .r2{font-size:13px;color:var(--ink-soft)}
 #results{max-height:min(60vh,calc(100dvh - 170px))}
@@ -1768,7 +1770,7 @@ async function search(){
   else if (/https?:\/\/\S*(goo\.gl|google\.[a-z.]+\/maps)/i.test(text)){ const rest=text.replace(/https?:\/\/\S+/g,' ').replace(/\s+/g,' ').trim(); if (rest.length>=3){ q.value=rest; text=rest; } else { toast('Kurzlink ohne Ortsangabe – in Google Maps bitte Adresse oder Koordinaten kopieren',4500); return; } }
   const cc=parseCoords(text);
   if (cc){ hits=[{name:'Koordinate', sub:fmtLL(cc.lat,cc.lon), lat:cc.lat, lon:cc.lon}]; res.innerHTML=`<li class="lbl">Koordinate erkannt</li><li data-i="0"><span class="r1">${esc(fmtLL(cc.lat,cc.lon))}</span><span class="r2">${esc(fmtDM(cc.lat,cc.lon))} · als Ziel übernehmen</span></li>`; res.hidden=false; return; } if (qCtrl) qCtrl.abort(); qCtrl=new AbortController();
-  { const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=cm.map((h,i)=>`<li data-i="${i}"><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join('')+'<li class="lbl">Suche Orte …</li>'; res.hidden=false; } else { hits=[]; res.innerHTML='<li class="lbl">Suche Orte …</li>'; res.hidden=false; } }
+  { const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=cm.map((h,i)=>`<li data-i="${i}"${viaOk()?' class="hasvia"':''}><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span>${viaBtn(i)}</li>`).join('')+'<li class="lbl">Suche Orte …</li>'; res.hidden=false; } else { hits=[]; res.innerHTML='<li class="lbl">Suche Orte …</li>'; res.hidden=false; } }
   const c = pos ? [pos.lat,pos.lon] : [map.getCenter().lat,map.getCenter().lng];
   try{
     const feats=await geoFind(text, c, 7, qCtrl.signal);
@@ -1778,13 +1780,19 @@ async function search(){
       return {name, sub, lon:f.geometry.coordinates[0], lat:f.geometry.coordinates[1]}; });
     hits=[...ctMatches(text), ...hits];
     const cats=matchCats(text);
-    res.innerHTML = catLi(cats) + (hits.length ? hits.map((h,i)=>`<li data-i="${i}"><span class="r1">${h.ct?CT_SVG:''}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join('') : (cats.length?'':'<li class="lbl">Nichts gefunden</li>'));
+    res.innerHTML = catLi(cats) + (hits.length ? hits.map((h,i)=>`<li data-i="${i}"${viaOk()?' class="hasvia"':''}><span class="r1">${h.ct?CT_SVG:''}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span>${viaBtn(i)}</li>`).join('') : (cats.length?'':'<li class="lbl">Nichts gefunden</li>'));
     res.hidden=false;
-  }catch(e){ if (e.name!=='AbortError'){ const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=hits.map((h,i)=>`<li data-i="${i}"><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span></li>`).join(''); res.hidden=false; } else { hits=[]; res.innerHTML='<li class="lbl">Ortssuche gerade nicht erreichbar'+(S.mtKey?'':' – mit MapTiler-Key gibt es eine Ersatzsuche')+'</li>'; res.hidden=false; } toast(navigator.onLine?'Suche nicht erreichbar.':'Offline – Suche braucht Netz.'); } }
+  }catch(e){ if (e.name!=='AbortError'){ const cm=ctMatches(text); if (cm.length){ hits=cm; res.innerHTML=hits.map((h,i)=>`<li data-i="${i}"${viaOk()?' class="hasvia"':''}><span class="r1">${CT_SVG}${esc(h.name)}</span><span class="r2">${esc(h.sub)}</span>${viaBtn(i)}</li>`).join(''); res.hidden=false; } else { hits=[]; res.innerHTML='<li class="lbl">Ortssuche gerade nicht erreichbar'+(S.mtKey?'':' – mit MapTiler-Key gibt es eine Ersatzsuche')+'</li>'; res.hidden=false; } toast(navigator.onLine?'Suche nicht erreichbar.':'Offline – Suche braucht Netz.'); } }
 }
-res.addEventListener('click',e=>{ if (e.target.closest('[data-openhist]')){ closeSearch(); q.blur(); openMenu('hist'); return; } const cb=e.target.closest('[data-cat]'); if (!cb && e.target.closest('[data-toggle]')){ catsOpen=!catsOpen; showRecent(); return; } if (cb){ closeSearch(); q.blur(); poiCat=cb.dataset.cat; openPoi(); return; } const li=e.target.closest('li[data-i]'); if (li) pick(hits[+li.dataset.i]); });
+res.addEventListener('click',e=>{ if (e.target.closest('[data-openhist]')){ closeSearch(); q.blur(); openMenu('hist'); return; } const cb=e.target.closest('[data-cat]'); if (!cb && e.target.closest('[data-toggle]')){ catsOpen=!catsOpen; showRecent(); return; } if (cb){ closeSearch(); q.blur(); poiCat=cb.dataset.cat; openPoi(); return; } const rv=e.target.closest('[data-rv]'); if (rv){ e.stopPropagation(); pickAsVia=true; pick(hits[+rv.dataset.rv]); return; } const li=e.target.closest('li[data-i]'); if (li){ pickAsVia=false; pick(hits[+li.dataset.i]); } });
+// Mit fertiger Route: Suchergebnis als Zwischenstopp einfügen statt das Ziel zu ersetzen
+let pickAsVia=false;
+function viaOk(){ return !!(R && dest && !GPX); }
+function viaBtn(i){ return viaOk() ? `<button class="rvia" data-rv="${i}">+ Stopp</button>` : ''; }
 function pick(h){
   if (h && h.ct && h.lat==null){ ctResolve(h); return; }
+  if (pickAsVia && viaOk()){ pickAsVia=false; res.hidden=true; q.blur(); closeSearch(); q.value=dest.name||q.value; addVia(h); if (!nav.on) $('#sheet').hidden=false; return; }
+  pickAsVia=false;
   res.hidden=true; q.blur(); closeSearch(); q.value=h.name; $('#qClear').hidden=false;
   const rec=LS.get('navRecent',[]).filter(r=>!(Math.abs(r.lat-h.lat)<1e-5&&Math.abs(r.lon-h.lon)<1e-5));
   vias=[]; setDest(h);
@@ -1792,9 +1800,10 @@ function pick(h){
 
 // Lange drücken = Ziel setzen
 let lpTimer=null;
-map.on('touchstart',e=>{ if (nav.on || picking || (e.originalEvent.touches&&e.originalEvent.touches.length>1)) return; clearTimeout(lpTimer); lpTimer=setTimeout(()=>pointDest(e.lngLat),650); });
+map.on('touchstart',e=>{ if (nav.on || picking || (e.originalEvent.touches&&e.originalEvent.touches.length>1)) return; clearTimeout(lpTimer); lpTimer=setTimeout(()=>pressAt(e.lngLat),650); });
 ['touchend','touchmove','touchcancel','movestart'].forEach(ev=>map.on(ev,()=>clearTimeout(lpTimer)));
-map.on('contextmenu',e=>{ if (!nav.on && !picking) pointDest(e.lngLat); });
+map.on('contextmenu',e=>{ if (!nav.on && !picking) pressAt(e.lngLat); });
+function pressAt(ll){ if (R && dest && !GPX){ if (navigator.vibrate) navigator.vibrate(30); startPick([ll.lng,ll.lat]); } else pointDest(ll); }
 async function pointDest(ll){
   if (navigator.vibrate) navigator.vibrate(30);
   const h={name:'Markierter Punkt', sub:`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`, lat:ll.lat, lon:ll.lng};
