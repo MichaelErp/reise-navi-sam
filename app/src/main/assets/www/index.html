@@ -1981,18 +1981,24 @@ async function planRoute(isReroute){
   const my=++routeReq;
   if (!isReroute){ $('#sheet').hidden=false; $('#poiPanel').hidden=true; $('#destName').textContent=dest.name; $('#routeMeta').textContent='Route wird berechnet …'; $('#btnStart').disabled=true; $('#warnBox').innerHTML=''; $('#altRow').hidden=true; }
   try{
-    let r=await vFetch('/route?json='+encodeURIComponent(JSON.stringify(body)));
-    let j=await r.json();
+   let r, j;
+   for (let attempt=0; attempt<2; attempt++){
+    if (attempt){ // Ziel liegt evtl. an einer Straße, die das Fahrzeug nicht befahren darf (Fußgängerzone, Zufahrt): an der nächsten normalen Straße andocken
+      body.locations=body.locations.map((l,k)=>k===0?l:Object.assign({},l,{search_filter:{min_road_class:'residential'}}));
+      if (!isReroute) $('#routeMeta').textContent='Ziel wird an der nächsten befahrbaren Straße gesucht …'; }
+    r=await vFetch('/route?json='+encodeURIComponent(JSON.stringify(body)));
+    j=await r.json();
     if ((!r.ok || j.error || !j.trip) && body.exclude_polygons){ // gesperrte Stellen machen das Ziel unerreichbar: ohne Sperre noch einmal
       delete body.exclude_polygons; nav.excl=[]; r=await vFetch('/route?json='+encodeURIComponent(JSON.stringify(body))); j=await r.json(); }
     if (my!==routeReq) return;
     // Strecke länger als der Server erlaubt (1500 km Luftlinie): in Etappen rechnen und zusammensetzen
     if ((!r.ok || j.error || !j.trip) && (j.error_code===154 || /max distance limit/i.test(j.error||''))){
       if (!isReroute) $('#routeMeta').textContent='Lange Strecke – wird in Etappen berechnet …';
-      const trip=await longRoute(body);
+      try{ const trip=await longRoute(body); j={trip}; }catch(e){ j={error:e.message}; }
       if (my!==routeReq) return;
-      j={trip};
     }
+    if (j.trip || !/No path|No suitable edges|Unable to find a path/i.test(j.error||'')) break;
+   }
     if (!r.ok && !j.trip || j.error || !j.trip){ throw new Error(j.error || ('Fehler '+r.status)); }
     routes=[j.trip, ...((j.alternates||[]).map(a=>a.trip).filter(Boolean))].map(buildRoute);
     selectRoute(0, isReroute);
