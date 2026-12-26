@@ -2031,11 +2031,17 @@ function mergeLegs(a, b){ // zwei Teilstücke an einem künstlichen Etappenpunkt
   return Object.assign({},a,{shape:encode6(ca.concat(cb.slice(1))), maneuvers:ma.concat(mb), summary:sum});
 }
 async function longRoute(body){
+  // Etappenpunkte können auf ungünstigen Straßen landen: dann mit verschobenen Punkten erneut versuchen
+  const shifts=[0, 0.06, -0.06, 0.12, -0.12]; let err;
+  for (const sh of shifts){ try{ return await longRouteTry(body, sh); }catch(e){ err=e; if (!/No path|No suitable edges|Unable to find a path/i.test(e.message)) throw e; } }
+  throw err;
+}
+async function longRouteTry(body, shift){
   // 1. Zu lange Abschnitte mit Etappenpunkten auf der Luftlinie auffüllen (alle ~900 km)
   const pts=[];
   body.locations.forEach((l,i)=>{
     if (i){ const prev=body.locations[i-1], d=llDist(prev,l), n=Math.ceil(d/900000);
-      for (let k=1;k<n;k++){ const g=gcPoint(prev,l,k/n); pts.push({lat:+g.lat.toFixed(6), lon:+g.lon.toFixed(6), type:'break', search_cutoff:100000, _split:true}); } }
+      for (let k=1;k<n;k++){ const g=gcPoint(prev,l,Math.min(0.95,Math.max(0.05,k/n+shift))); pts.push({lat:+g.lat.toFixed(6), lon:+g.lon.toFixed(6), type:'break', search_cutoff:100000, search_filter:{min_road_class:'primary', exclude_ramp:true}, _split:true}); } }
     pts.push(Object.assign({},l));
   });
   // 2. In Anfragen bis 1300 km Luftlinie aufteilen; Grenzpunkte gehören zu beiden Teilen
